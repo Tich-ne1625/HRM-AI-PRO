@@ -1,5 +1,6 @@
 import hashlib
 import json
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -38,9 +39,17 @@ from app.modules.work_management.schemas import (
 
 
 class WorkService:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, *, join_existing: bool = False) -> None:
         self.session = session
+        self.join_existing = join_existing
         self.repo = WorkRepository(session)
+
+    def transaction(self) -> AbstractContextManager[Any]:
+        if self.join_existing:
+            if not self.session.in_transaction():
+                raise RuntimeError("An outer transaction is required")
+            return nullcontext()
+        return self.session.begin()
 
     def authorize(self, context: AuthContext, csrf: CsrfCheck, identifier: UUID, kind: str) -> User:
         OrganizationRepository(self.session).lock_guard()
@@ -258,6 +267,11 @@ class WorkService:
                 and manager
                 and employee.employment_status == EmploymentStatus.ACTIVE
                 and operational
+                and plan.status == "APPROVED"
+                and plan.acknowledged_revision == plan.revision
+                and cycle.workflow_schedule is not None
+                and datetime.now(UTC)
+                <= datetime.fromisoformat(str(cycle.workflow_schedule["input_cutoff_at"]))
             ),
             "is_manager": is_manager,
             "needs_hr": not operational,
@@ -574,7 +588,7 @@ class WorkService:
         data: WorkCreate,
         request_id: str,
     ) -> dict[str, Any]:
-        with self.session.begin():
+        with self.transaction():
             actor = self.authorize(context, csrf, identifier, "plan")
             plan, _, employee, cycle = self.repo.plan(identifier, actor, lock=True, hr=False)
             replay = self.replay(actor, data, identifier, "created")
@@ -600,6 +614,8 @@ class WorkService:
                 )
             assert cycle.workflow_schedule is not None
             now = datetime.now(UTC)
+            if now > datetime.fromisoformat(str(cycle.workflow_schedule["input_cutoff_at"])):
+                raise ApiError(409, "workflow_cutoff", "The input deadline has passed")
             local_due = data.due_at.astimezone(ZoneInfo(str(cycle.workflow_schedule["timezone"])))
             if not cycle.start_date <= local_due.date() <= cycle.end_date or data.due_at < now:
                 raise ApiError(
@@ -647,7 +663,7 @@ class WorkService:
         data: WorkAction,
         request_id: str,
     ) -> dict[str, Any]:
-        with self.session.begin():
+        with self.transaction():
             actor = self.authorize(context, csrf, identifier, "work")
             work, plan, employee, cycle = self.load_work(actor, identifier, lock=True)
             if self.replay(actor, data, identifier, data.action):

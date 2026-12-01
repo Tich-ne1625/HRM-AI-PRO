@@ -84,6 +84,23 @@ it("opens the peer conversation and marks only the visible incoming message read
   expect(screen.queryByLabelText("Tin nhắn")).toBeNull();
 });
 
+it("allows coaching to replace an empty chat and protects an unsent message", async () => {
+  const user = userEvent.setup(); mount(<ChatWidget />);
+  await user.click(await screen.findByRole("button", {name: "Mở chat nội bộ, 1 tin chưa đọc"}));
+  await user.click(screen.getByRole("button", {name: /Nguyễn An/}));
+  await screen.findByLabelText("Tin nhắn");
+  const empty = new Event("insighthr-exclusive-panel", {cancelable: true});
+  fireEvent(window, empty);
+  expect(empty.defaultPrevented).toBe(false);
+  await waitFor(() => expect(screen.queryByLabelText("Tin nhắn")).toBeNull());
+  await user.click(await screen.findByRole("button", {name: "Mở chat nội bộ, 1 tin chưa đọc"}));
+  await user.type(await screen.findByLabelText("Tin nhắn"), "Bản nhập còn giữ");
+  const draft = new Event("insighthr-exclusive-panel", {cancelable: true});
+  fireEvent(window, draft);
+  expect(draft.defaultPrevented).toBe(true);
+  expect((screen.getByLabelText("Tin nhắn") as HTMLTextAreaElement).value).toBe("Bản nhập còn giữ");
+});
+
 it("sends a tagged message with a stable retry identifier and keeps failed draft", async () => {
   const user = userEvent.setup(); vi.mocked(collaborationApi.send).mockRejectedValue(new Error("offline")); mount(<ChatWidget />);
   await user.click(await screen.findByRole("button", { name: "Mở chat nội bộ, 1 tin chưa đọc" }));

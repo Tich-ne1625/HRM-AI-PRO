@@ -13,6 +13,8 @@ from app.modules.ai.provider import GeminiProvider
 from app.modules.ai.router import router as ai_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.coaching.provider import CoachingGeminiProvider
+from app.modules.coaching.router import router as coaching_router
 from app.modules.collaboration.router import router as collaboration_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.employees.router import router as employees_router
@@ -53,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application_settings.alembic_config_path,
     )
     app.state.ai_provider = GeminiProvider(application_settings)
+    app.state.coaching_provider = CoachingGeminiProvider(application_settings)
     app.state.notification_hub = NotificationHub(
         application_settings.database_url.get_secret_value()
     )
@@ -80,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notifications_router)
     app.include_router(collaboration_router)
     app.include_router(work_router)
+    app.include_router(coaching_router)
     return app
 
 

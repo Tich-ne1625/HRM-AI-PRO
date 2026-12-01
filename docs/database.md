@@ -1,6 +1,12 @@
 # Database design status
 
-## Current head: verified measurements and check-ins — `20261125_0012`
+## Current head: contextual coaching — `20261201_0013`
+
+Parent `20261125_0012`. Adds five tables: `coaching_threads`, `coaching_turns`, `coaching_contexts`, `coaching_handoffs`, `coaching_usage_buckets`. Existing tables and rows are not rewritten. Threads fix owner, audience and anchor; composite keys and scope triggers bind work/check-in/plan/cycle. Contexts are immutable, turns have immutable input and terminal results, and confirmed handoffs retain immutable previews/receipts with typed business links checked against the same plan/owner. A partial unique index permits only one RUNNING turn per actor; persisted usage buckets complement rolling counts and leases. Only expired usage buckets are cleaned up, with a bounded batch.
+
+No coaching advice is copied into performance scores or verified measurements. Domain handoffs share a transaction with their receipt, audit and notification. Historical contexts are reauthorized before reads; changing/withdrawing a shared preparation restricts advice that used that exact version. See the [contract](phase-13-contract.vi.md) and [walkthrough](phase-13-huong-dan.vi.md).
+
+## Previous head: verified measurements and check-ins — `20261125_0012`
 
 Parent `20261125_0011`. Adds nine tables: `metric_rules`, `measurements`, `measurement_revisions`, `progress_snapshots`, `checkins`, `checkin_preparations`, `checkin_publications`, `checkin_actions`, `progress_events`. Plans gain `measurement_version`; notifications gain nullable measurement/check-in/action links. Existing business rows are not backfilled, converted or recalculated.
 

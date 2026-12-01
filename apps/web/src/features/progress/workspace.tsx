@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
+import { CoachingButton } from "../coaching/entry";
 import { useAuth } from "../auth/auth-provider";
 import { Pagination } from "../organization/shared";
 import { workApi, type Work } from "../work-management/api";
@@ -39,6 +40,7 @@ export function ProgressWorkspace({mode}: {mode: "measurements" | "checkins"}) {
   return <section className="auth-card wide work-area">
     <div className="section-heading"><div><h2>{mode === "measurements" ? "Số đo KPI có nguồn" : "Rà soát và hành động hỗ trợ"}</h2><p>{mode === "measurements" ? "Số đã xác minh trong kỳ · chưa phải điểm đánh giá." : "Chuẩn bị hai chiều, ghi nhận điều cần hỗ trợ và theo dõi ai đang giữ bước."}</p></div></div>
     <div className="filters"><label htmlFor="progress-plan">Kế hoạch cần theo dõi</label><select id="progress-plan" value={plan} onChange={(e) => {setPlanChoice(e.target.value); setWindow(null); setPage(1); setSelection(null);}}><option value="">Chọn kế hoạch</option>{plans.data?.items.filter((p) => p.plan_id).map((p) => <option key={p.plan_id} value={p.plan_id!}>{p.employee_name} · {p.cycle_name}</option>)}{plan && !plans.data?.items.some((p) => p.plan_id === plan) && <option value={plan}>Kế hoạch được mở từ thông báo</option>}</select></div>
+    {plan && <CoachingButton key={plan} anchor={{kind: "PLAN", id: plan}} />}
     {metrics.data && mode === "measurements" && <DateWindow key={plan} data={metrics.data} active={window} apply={setWindow} />}
     {plans.data && plans.data.total > 20 && <Pagination page={planPage} total={plans.data.total} pending={plans.isFetching} onPage={setPlanPage} />}
     <ErrorMessage error={plans.error || metrics.error || deepMeasurement.error || deepCheckin.error || sourceWork.error} />

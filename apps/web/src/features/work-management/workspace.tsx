@@ -9,6 +9,8 @@ import { useAuth } from "../auth/auth-provider";
 import { Pagination } from "../organization/shared";
 import { WorkspaceDialog } from "../workspace/dialog";
 import { actionLabel, statusLabel, workApi, type Plan, type Work, type WorkParticipant } from "./api";
+import { CoachingHost, CoachingButton } from "../coaching/entry";
+import { WorkFields } from "./work-fields";
 import { PlanEditor } from "./plan-editor";
 import { HRProgress, ProgressWorkspace } from "../progress/workspace";
 
@@ -43,7 +45,7 @@ export function useWorkCommand<T = unknown>(onSuccess: (data: T) => void) {
   }, onSuccess: async (data) => {
     previous.current = null;
     onSuccess(data);
-    await Promise.all(["work-management", "notifications", "reviews", "progress", "checkins"].map((domain) => cache.invalidateQueries({queryKey: [domain]})));
+    await Promise.all(["work-management", "notifications", "reviews", "progress", "checkins", "coaching"].map((domain) => cache.invalidateQueries({queryKey: [domain]})));
   }});
 }
 
@@ -95,7 +97,7 @@ function WorkModal({title, close, children}: {title: string; close: () => void; 
   const dirty = drafts.size > 0;
   const markDirty: DraftDirty = (value, source = "default") => setDrafts((previous) => {const next = new Set(previous); if (value) next.add(source); else next.delete(source); return next;});
   return <WorkspaceDialog title={title} variant="content" close={() => dirty ? setConfirm(true) : close()}>
-    <div className="work-area">{confirm && <div role="alert" className="confirmation"><p>Bạn có nội dung chưa lưu. Đóng sẽ bỏ bản nhập này.</p><button onClick={close}>Bỏ bản nhập và đóng</button><button className="secondary" onClick={() => setConfirm(false)}>Tiếp tục chỉnh sửa</button></div>}{children(markDirty)}</div>
+    <div className="work-area">{confirm && <div role="alert" className="confirmation"><p>Bạn có nội dung chưa lưu. Đóng sẽ bỏ bản nhập này.</p><button onClick={close}>Bỏ bản nhập và đóng</button><button className="secondary" onClick={() => setConfirm(false)}>Tiếp tục chỉnh sửa</button></div>}<CoachingHost dirty={markDirty}>{children(markDirty)}</CoachingHost></div>
   </WorkspaceDialog>;
 }
 
@@ -114,8 +116,9 @@ function PlanDialog({id, close}: {id: string; close: () => void}) {
   return <WorkModal title="Kế hoạch cá nhân" close={close}>{(dirty) => query.isPending ? <p role="status">Đang tải kế hoạch…</p> : query.isError ? <WorkError error={query.error} /> : <PlanContent plan={query.data} dirty={dirty} />}</WorkModal>;
 }
 function PlanContent({plan, dirty}: {plan: Plan; dirty: DraftDirty}) {
+  const {user} = useAuth();
   const [active, setActive] = useState(0), [editing, setEditing] = useState(false), [creating, setCreating] = useState(false);
-  return <><p className="eyebrow">{plan.employee_name} · Bản {plan.revision} · {statusLabel[plan.status]}</p><h3>{plan.cycle_name}</h3><DetailTabs active={active} change={setActive} />
+  return <><p className="eyebrow">{plan.employee_name} · Bản {plan.revision} · {statusLabel[plan.status]}</p><h3>{plan.cycle_name}</h3><CoachingButton anchor={user?.role === "HR" ? {kind: "CYCLE", id: plan.cycle_id} : {kind: "PLAN", id: plan.id}} /><DetailTabs active={active} change={setActive} />
     <Panel index={0} active={active}><p className="work-prose">{plan.objective}</p><p>{plan.acknowledged_revision === plan.revision ? "Đã xác nhận đúng phiên bản" : "Chưa xác nhận phiên bản này"} · {plan.start_date} → {plan.end_date}</p>
       <div className="work-goals">{plan.goals.map((goal) => <article className="work-card" key={goal.id}><h4>{goal.definition.name} · {goal.weight}%</h4><p>Ban đầu: {goal.baseline} → Mục tiêu: {goal.target} {goal.definition.unit}</p><dl><dt>Cách tổng hợp</dt><dd>{{SUM: "Tổng số phát sinh", LAST: "Giá trị chốt gần nhất", RATIO: "Tỷ lệ từ tổng tử / tổng mẫu", MILESTONE: "Mốc hoàn thành"}[goal.method]}</dd><dt>Nguồn đo</dt><dd>{goal.source}</dd><dt>Chuẩn nghiệm thu</dt><dd>{goal.acceptance}</dd></dl>{goal.method === "RATIO" && <p>Tử: {goal.numerator}<br />Mẫu: {goal.denominator}</p>}{goal.milestones.map((m) => <p key={m.title}>{m.title}: {m.weight}%</p>)}</article>)}</div>
       {plan.actions.includes("edit") && !editing && <button className="secondary" onClick={() => setEditing(true)}>Chỉnh sửa kế hoạch</button>}
@@ -138,7 +141,7 @@ function ItemContent({work, dirty, page, setPage}: {work: Work; dirty: DraftDirt
   const [active, setActive] = useState(0);
   const [editing, setEditing] = useState(false);
   const plan = useQuery({queryKey: ["work-management", "plan", work.plan_id], queryFn: () => workApi.plan(work.plan_id), enabled: editing && work.actions.includes("edit_proposal")});
-  return <><p className="eyebrow">{work.employee_name} · {work.status === "SUBMITTED" ? "Chờ nghiệm thu" : statusLabel[work.status]}</p><h3>{work.title}</h3><p>Đang giữ bước: {work.next_actor}</p>{work.needs_hr && <p className="work-warning">Tài khoản quản lý cần HR kiểm tra. Quyền duyệt không tự chuyển cho người khác.</p>}{work.status === "ACCEPTED" && work.goal_id && user?.role === "EMPLOYEE" && <p><Link href={`/work-management?tab=measurements&work_source=${work.id}&plan_ref=${work.plan_id}`}>Lập số đo từ kết quả này</Link></p>}<DetailTabs active={active} change={setActive} />
+  return <><p className="eyebrow">{work.employee_name} · {work.status === "SUBMITTED" ? "Chờ nghiệm thu" : statusLabel[work.status]}</p><h3>{work.title}</h3><p>Đang giữ bước: {work.next_actor}</p>{work.needs_hr && <p className="work-warning">Tài khoản quản lý cần HR kiểm tra. Quyền duyệt không tự chuyển cho người khác.</p>}{work.status === "ACCEPTED" && work.goal_id && user?.role === "EMPLOYEE" && <p><Link href={`/work-management?tab=measurements&work_source=${work.id}&plan_ref=${work.plan_id}`}>Lập số đo từ kết quả này</Link></p>}<CoachingButton anchor={{kind: "WORK", id: work.id}} /><DetailTabs active={active} change={setActive} />
     <Panel index={0} active={active}><h4>Đầu ra được cam kết</h4><p className="work-prose">{work.acceptance}</p><p>Hạn: {date(work.due_at)}<br />Nguồn hồ sơ: {work.source_key}<br />{work.goal_id ? "Có gắn mục tiêu KPI" : "Công việc hỗ trợ · không đo KPI"}</p>{work.blocked && <p className="work-warning">Đang vướng: {work.blocked_reason}</p>}<p className="help-text">Muốn đổi hạn hoặc tiêu chuẩn sau khi giao? Gửi đề nghị trong tab Trao đổi; các thông tin đã cam kết được giữ nguyên.</p>{work.actions.some((a) => !["edit_proposal", "comment", "request_change"].includes(a)) && <button onClick={() => setActive(1)}>Thực hiện / cập nhật tiến trình</button>}{work.actions.includes("edit_proposal") && !editing && <button onClick={() => setEditing(true)}>Chỉnh sửa đề xuất</button>}{editing && <>{plan.isPending && <p>Đang tải mục tiêu…</p>}{plan.isError && <WorkError error={plan.error} />}{plan.data && <WorkForm plan={plan.data} initial={work} dirty={dirty} done={() => setEditing(false)} />}</>}</Panel>
     <Panel index={1} active={active}><h3>Tiến trình & bằng chứng</h3><ActionForm kind="work" work={work} dirty={dirty} />{work.submissions?.map((s) => <article className="work-card" key={s.id}><h4>Lần nộp {s.number}</h4><small>{date(s.created_at)}</small><p className="work-prose">{s.body}</p>{s.url && <a href={s.url} rel="noreferrer noopener" target="_blank">Mở liên kết bằng chứng ↗</a>}</article>)}{!work.submissions?.length && <p>Chưa có bản nộp. Cập nhật tiến trình và nộp khi đã sẵn sàng.</p>}<Pagination page={page} total={work.submission_total ?? 0} pending={false} onPage={setPage} /></Panel>
     <Panel index={2} active={active}><p>Trao đổi này được chia sẻ giữa người thực hiện và quản lý. Đề nghị thay đổi được ghi lại, chưa tự sửa cam kết.</p><ActionForm kind="work" work={work} dirty={dirty} discussion /><History plan={work.plan_id} work={work.id} discussion /></Panel>
@@ -174,11 +177,8 @@ function WorkForm({plan, initial, dirty, done}: {plan: Plan; initial?: Work; dir
   const [confirm, setConfirm] = useState<Record<string, unknown> | null>(null);
   const mutation = useWorkCommand(() => {dirty(false, "new-work"); done();});
   const [version] = useState(initial?.version ?? plan.version);
-  const localDue = initial ? new Date(new Date(initial.due_at).getTime() - new Date(initial.due_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   return <form className="work-form" onChange={() => {dirty(true, "new-work"); setConfirm(null);}} onSubmit={(e) => {e.preventDefault(); const f = new FormData(e.currentTarget); setConfirm({expected_version: version, title: f.get("title"), acceptance: f.get("acceptance"), source_key: f.get("source"), goal_id: f.get("goal") || null, priority: f.get("priority"), due_at: new Date(String(f.get("due"))).toISOString()});}}>
-    <label>Tên công việc<input name="title" required maxLength={200} defaultValue={initial?.title} /></label><label>Đầu ra và tiêu chuẩn nghiệm thu<textarea name="acceptance" rows={3} required maxLength={6000} defaultValue={initial?.acceptance} /></label>
-    <div className="form-grid"><label>Mã nguồn / hồ sơ duy nhất<input name="source" required maxLength={120} defaultValue={initial?.source_key} placeholder="VD: CSKH-2026-001" /></label><label>Hạn hoàn thành<input name="due" type="datetime-local" required min={`${plan.start_date}T00:00`} max={`${plan.end_date}T23:59`} defaultValue={localDue} /></label></div>
-    <div className="form-grid"><label>Mục tiêu<select name="goal" defaultValue={initial?.goal_id ?? ""}><option value="">Việc hỗ trợ · không đo KPI</option>{plan.goals.map((g) => <option key={g.id} value={g.id}>{g.definition.name}</option>)}</select></label><label>Ưu tiên<select name="priority" defaultValue={initial?.priority ?? "NORMAL"}><option value="LOW">Thấp</option><option value="NORMAL">Bình thường</option><option value="HIGH">Cao</option></select></label></div>
+    <WorkFields plan={plan} initial={initial} />
     {confirm ? <div className="confirmation"><p>{String(confirm.title)} · {date(String(confirm.due_at))}. {initial ? "Lưu chỉnh sửa đề xuất chưa giao" : plan.is_manager ? "Giao cho nhân viên thực hiện" : "Gửi quản lý duyệt đề xuất"}.</p><button type="button" disabled={mutation.isPending} onClick={() => mutation.mutate({path: initial ? `items/${initial.id}/draft` : `plans/${plan.id}/items`, body: confirm})}>Xác nhận {initial ? "lưu đề xuất" : plan.is_manager ? "giao việc" : "đề xuất"}</button><button className="secondary" type="button" onClick={() => setConfirm(null)}>Sửa lại</button></div> : <button>Xem lại công việc</button>}{mutation.isError && <WorkError error={mutation.error} />}
   </form>;
 }

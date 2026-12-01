@@ -4,6 +4,13 @@ from app.modules.ai.models import AIAnalysis, AnalysisStatus
 from app.modules.audit.models import AuditLog
 from app.modules.auth.limiter import LoginLimit
 from app.modules.auth.models import AuthSession
+from app.modules.coaching.models import (
+    CoachingContext,
+    CoachingHandoff,
+    CoachingThread,
+    CoachingTurn,
+    CoachingUsageBucket,
+)
 from app.modules.collaboration.models import ChatMessage, InternalPost, PostComment
 from app.modules.employees.models import Employee, EmploymentStatus
 from app.modules.feedback.models import AssignmentStatus, Feedback, FeedbackAssignment, Relationship
@@ -45,6 +52,11 @@ __all__ = [
     "CheckinAction",
     "CheckinPreparation",
     "CheckinPublication",
+    "CoachingContext",
+    "CoachingHandoff",
+    "CoachingThread",
+    "CoachingTurn",
+    "CoachingUsageBucket",
     "CycleParticipant",
     "CycleStatus",
     "Department",

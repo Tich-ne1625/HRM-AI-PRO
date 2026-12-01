@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -28,8 +29,9 @@ from app.modules.users.models import User
 
 
 class CheckinService:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, *, join_existing: bool = False) -> None:
         self.session = session
+        self.join_existing = join_existing
         self.progress = ProgressService(session)
 
     def row(self, identifier: UUID) -> Checkin:
@@ -143,7 +145,9 @@ class CheckinService:
         data: PreparationDraft,
         request_id: str,
     ) -> dict[str, Any]:
-        with self.session.begin():
+        if self.join_existing and not self.session.in_transaction():
+            raise RuntimeError("An outer transaction is required")
+        with nullcontext() if self.join_existing else self.session.begin():
             row = self.row(identifier)
             actor, plan, employee, cycle = self.progress.writable(context, csrf, row.plan_id)
             self.session.refresh(row)

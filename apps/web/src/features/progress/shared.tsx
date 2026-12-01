@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ApiClientError } from "../../lib/api-client";
+import { CoachingHost } from "../coaching/entry";
 import { WorkspaceDialog } from "../workspace/dialog";
 import { progressApi, type Event } from "./api";
 
@@ -56,7 +57,7 @@ export function useProgressCommand<T>(saved: (data: T) => void) {
   }, onSuccess: async (data) => {
     request.current = null;
     saved(data);
-    await Promise.all(["progress", "checkins", "work-management", "notifications", "dashboard"].map((key) => cache.invalidateQueries({queryKey: [key]})));
+    await Promise.all(["progress", "checkins", "work-management", "notifications", "dashboard", "coaching"].map((key) => cache.invalidateQueries({queryKey: [key]})));
   }});
 }
 
@@ -65,7 +66,7 @@ export function ProgressModal({title, close, children}: {title: string; close: (
   const [discard, setDiscard] = useState(false);
   const mark: Dirty = (value, source = "form") => setSources((old) => {const next = new Set(old); if (value) next.add(source); else next.delete(source); return next;});
   return <WorkspaceDialog title={title} eyebrow="TIẾN TRÌNH & PHỐI HỢP" variant="content" close={() => sources.size ? setDiscard(true) : close()}>
-    <div className="work-area">{discard && <div role="alert" className="confirmation"><p>Bạn có nội dung chưa lưu. Đóng sẽ bỏ bản nhập.</p><button onClick={close}>Bỏ bản nhập và đóng</button><button className="secondary" onClick={() => setDiscard(false)}>Tiếp tục chỉnh sửa</button></div>}{children(mark)}</div>
+    <div className="work-area">{discard && <div role="alert" className="confirmation"><p>Bạn có nội dung chưa lưu. Đóng sẽ bỏ bản nhập.</p><button onClick={close}>Bỏ bản nhập và đóng</button><button className="secondary" onClick={() => setDiscard(false)}>Tiếp tục chỉnh sửa</button></div>}<CoachingHost dirty={mark}>{children(mark)}</CoachingHost></div>
   </WorkspaceDialog>;
 }
 

@@ -15,6 +15,11 @@ export function NotificationCenter() {
   const router = useRouter();
   const details = useContext(DetailContext);
   const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const closeForPanel = () => setOpened(false);
+    window.addEventListener("insighthr-exclusive-panel", closeForPanel);
+    return () => window.removeEventListener("insighthr-exclusive-panel", closeForPanel);
+  }, []);
   const [tab, setTab] = useState<"inbox" | "tasks">("inbox");
   const [page, setPage] = useState(1);
   const [unread, setUnread] = useState(false);
@@ -45,7 +50,7 @@ export function NotificationCenter() {
     };
     const changed = () => {
       if (disposed) return;
-      for (const domain of ["notifications", "dashboard", "organization", "reviews", "feedback", "performance", "ai", "collaboration", "work-management", "progress", "checkins"]) void cache.invalidateQueries({ queryKey: [domain] });
+      for (const domain of ["notifications", "dashboard", "organization", "reviews", "feedback", "performance", "ai", "collaboration", "work-management", "progress", "checkins", "coaching"]) void cache.invalidateQueries({ queryKey: [domain] });
     };
     const connect = () => {
       source = new EventSource("/api/v1/notifications/events", { withCredentials: true });

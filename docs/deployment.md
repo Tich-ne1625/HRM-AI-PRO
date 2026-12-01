@@ -1,5 +1,13 @@
 # Deployment and operations
 
+## Phase 13 — contextual coaching
+
+Head `20261201_0013` adds coaching storage after Phase 12. Back up PostgreSQL, retain the existing volume and run migrations before the new API. No main seed, cycle conversion, password change or `.env` rewrite is needed. The configured `GEMINI_*` settings are shared with the existing report adapter; optional `COACHING_MAX_RUNNING`, `COACHING_REQUESTS_PER_10_MINUTES`, `COACHING_REQUESTS_PER_DAY` default to 4/5/50. The production application has no fake-provider switch.
+
+The standalone acceptance file `infrastructure/docker/phase13-test.compose.yml` uses project `insighthr-phase13-acceptance`, web 13059/API 18059 and an isolated `coaching_demo_test` database on tmpfs. Pass `--env-file infrastructure/docker/phase13.env.example` explicitly. Its API mounts `scripts/phase13_acceptance_app.py`, a test-only runner that refuses other environment/database names and returns visibly labeled offline fixtures. This runner is not packaged in the production API image. Seed only that stack with `python -m app.cli.seed_coaching_demo`; it creates fictional work/progress data, no AI history and no provider requests. See the [Vietnamese walkthrough](phase-13-huong-dan.vi.md).
+
+Local offline acceptance and live Gemini verification are separate. A successful offline fixture does not establish real model availability or answer quality. Final CONTINUOUS scoring remains outside Phase 13.
+
 ## Phase 12 — verified progress and isolated check-in demo
 
 Current head is `20261125_0012`. Back up PostgreSQL before migration, rebuild API/web and run the migration service before starting the new API. The ordinary update remains `docker compose --env-file .env up -d --build --wait`. Never use `down -v` to update code. Existing cycles, accounts, passwords and business evidence are retained; no new cycle is activated and no main database seed is required.

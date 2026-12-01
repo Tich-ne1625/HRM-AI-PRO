@@ -1,5 +1,22 @@
 # API contract
 
+## Contextual coaching — Phase 13
+
+All routes below start with `/api/v1/coaching`. Threads are private to their creator and fixed PLAN/WORK/CHECKIN anchor; HR uses a CYCLE anchor with coordination counts only. ADMIN has no coaching access. Current account/session, role and owner/direct-manager scope are checked again on reads, writes, completion and handoff. POST requires same Origin, CSRF and a request UUID; versioned commands reject stale input. No GET generates advice or writes history.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /availability?anchor_kind=&anchor_id=` | Current permitted anchor version and provider availability, no provider call |
+| `GET/POST /threads?anchor_kind=&anchor_id=&page=` | Paged private threads / explicit creation with body anchor and version |
+| `GET /threads/{id}?page=` | Paged turns and current deterministic context |
+| `POST /threads/{id}/turns` | Reserve, bounded provider call outside DB transaction, reauthorize and complete; explicit `retry_of` for failed attempts |
+| `GET /turns/{id}` / `GET /turns/{id}/sources?page=` | Exact saved source manifest under current permissions; restricted output is omitted |
+| `GET /threads/{id}/destinations?kind=&page=` | Scoped business form data and destination versions; no provider call |
+| `POST /turns/{id}/handoffs/preview` | Select answer blocks, same-plan destination and form values; immutable preview expires after 5 minutes |
+| `POST /handoffs/{id}/confirm` | Confirm exact preview hash; atomic domain action and idempotent receipt |
+
+Generation state RUNNING/SUCCEEDED/FAILED is separate from source freshness CURRENT/STALE/RESTRICTED. Same UUID and intent replay without a new provider call. Bounds: question 4,000 characters, 40 sources, 6 successful permitted history turns, 48,000 bytes including prompt. Default limits: one running turn/actor, four globally, 10-second cooldown, five requests/rolling 10 minutes and 50/UTC day. Provider errors use safe codes, never raw SDK bodies or secrets. Source aliases, not internal IDs/routes, enter the provider payload. See [validation decisions](phase-13-validation.vi.md).
+
 ## Verified progress and check-ins — Phase 12
 
 All routes below are under `/api/v1`. Reads require current session and owner/direct-manager scope. HR has coordination metadata only; ADMIN cannot read private progress/check-ins. Writes require same Origin, CSRF, `expected_version` and `client_request_id` UUID. Replaying an identical command does not duplicate effects; UUID reuse with another payload and stale versions return conflicts. Role denial occurs before resolving write targets. Services re-authorize the account/session under the shared domain locks.

@@ -1,6 +1,6 @@
-# Dự thảo Phase 13 — Cố vấn AI trong quá trình làm việc
+# Phase 13 — Cố vấn AI trong quá trình làm việc
 
-Ngày **25/11/2026**. Baseline **`2f2e29d`**, schema **`20261125_0012`**. **Đây là thiết kế để xem xét; chưa triển khai, chưa nghiệm thu Phase 13.** Xem [kế hoạch triển khai](superpowers/plans/2026-11-25-phase-13-contextual-ai-coaching.md) và [kết quả Phase 12](phase-12-report.vi.md).
+Thiết kế ngày **25/11/2026**, triển khai từ **01/12/2026** trên baseline **`2f2e29d`** / schema **`20261125_0012`**. Migration thực tế **`20261201_0013`**. Xem [kế hoạch và tiến độ](superpowers/plans/2026-11-25-phase-13-contextual-ai-coaching.md), [quy tắc kiểm chứng](phase-13-validation.vi.md) và [hướng dẫn sử dụng](phase-13-huong-dan.vi.md). Nghiệm thu offline và kiểm chứng Gemini thật được ghi riêng.
 
 ## 1. AI giúp việc gì?
 
@@ -115,7 +115,7 @@ Module riêng `app/modules/coaching`, feature web `features/coaching`. Migration
 | `coaching_handoffs` | Preview/proposal, excerpt/receipt đã xác nhận và typed FK tới work/preparation/event; chống lặp và ràng buộc cùng plan, lịch sử bất biến |
 | `coaching_usage_buckets` | Counter bền vững theo account/window và điều phối giới hạn toàn coaching; cleanup có giới hạn, không xóa lịch sử nghiệp vụ |
 
-Nhóm API dưới `/api/v1/coaching`: `GET/POST /threads`, `GET /threads/{id}`, `POST /threads/{id}/turns`, `GET /turns/{id}`, `GET /turns/{id}/sources?page=`, `POST /turns/{id}/handoffs/preview`, `POST /handoffs/{id}/confirm`. Đây là tên dự kiến, không phải endpoint hiện có. Lịch sử/nguồn phân trang, scope trước pagination; chỉ ghi khi có lệnh rõ ràng. Lệnh có expected version, UUID, Origin/CSRF; các lỗi scope/version/quota/provider không trả stack/raw response hay secret.
+Nhóm API đã triển khai dưới `/api/v1/coaching`: `GET /availability`, `GET/POST /threads`, `GET /threads/{id}`, `POST /threads/{id}/turns`, `GET /turns/{id}`, `GET /turns/{id}/sources?page=`, `GET /threads/{id}/destinations?kind=&page=`, `POST /turns/{id}/handoffs/preview`, `POST /handoffs/{id}/confirm`. Lịch sử/nguồn phân trang, scope trước pagination; chỉ ghi khi có lệnh rõ ràng. Lệnh có expected version, UUID, Origin/CSRF; các lỗi scope/version/quota/provider không trả stack/raw response hay secret.
 
 Giữ AI báo cáo cũ và tất cả dữ liệu LEGACY/CONTINUOUS Phase 11–12; không backfill hội thoại giả, seed vào DB chính hoặc tự thay `.env`. Mất Gemini không ngăn giao việc, xác minh số, check-in hoặc các luồng tính điểm LEGACY.
 

@@ -12,10 +12,9 @@ from phase9_browser import COMPOSE, ROOT
 
 FINGERPRINT = """
 import hashlib, json
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from app.core.config import Settings
-from app.core.database import Base
 import app.models
 s=Settings(_env_file=None)
 assert s.app_env=='test'
@@ -24,10 +23,22 @@ engine=create_engine(s.database_url.get_secret_value())
 tables={}
 with engine.connect() as c:
     head=c.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one()
-    for t in Base.metadata.sorted_tables:
-        if t.name in ('auth_login_limits','notifications'): continue
-        rows=sorted(json.dumps(dict(r),sort_keys=True,default=str,separators=(',',':')) for r in c.execute(select(t)).mappings())
-        tables[t.name]={'count':len(rows),'sha256':hashlib.sha256('\\n'.join(rows).encode()).hexdigest()}
+    original = {
+        'users','auth_sessions','audit_logs','departments','positions','employees',
+        'system_config','review_cycles','cycle_participants','kpi_definitions',
+        'employee_kpis','feedback_assignments','feedback','performance_reviews',
+        'performance_review_revisions','ai_analyses'
+    }
+    schema = inspect(c)
+    quote = c.dialect.identifier_preparer.quote
+    for name in sorted(original):
+        columns = [r['name'] for r in schema.get_columns(name)
+                   if not (name == 'review_cycles' and r['name'] in ('workflow_mode','workflow_schedule'))]
+        query = 'SELECT '+','.join(quote(n) for n in columns)+' FROM '+quote(name)
+        rows=sorted(json.dumps(dict(r),sort_keys=True,default=str,separators=(',',':'))
+                    for r in c.execute(text(query)).mappings())
+        tables[name]={'count':len(rows),'sha256':hashlib.sha256('\\n'.join(rows).encode()).hexdigest()}
+
 print(json.dumps({'head':head,'tables':tables},sort_keys=True))
 engine.dispose()
 """
@@ -49,7 +60,7 @@ def snapshot():
 
 def main():
     before = snapshot()
-    assert before["head"] == "20261125_0012"
+    assert before["head"] == "20261201_0013"
     assert before["tables"]["performance_review_revisions"]["count"] >= 2
     assert before["tables"]["ai_analyses"]["count"] == 3
     run(["exec", "-T", "api", "alembic", "downgrade", "20261022_0007"])

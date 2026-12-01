@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     api_max_request_bytes: int = Field(default=131072, ge=1024, le=1048576)
     auth_login_max_attempts: int = Field(default=10, ge=1, le=1000)
     auth_login_window_seconds: int = Field(default=300, ge=1, le=86400)
+    coaching_max_running: int = Field(default=4, ge=1, le=16)
+    coaching_requests_per_10_minutes: int = Field(default=5, ge=1, le=100)
+    coaching_requests_per_day: int = Field(default=50, ge=1, le=1000)
     gemini_enabled: bool = False
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = Field(default="", max_length=128, pattern=r"^[A-Za-z0-9._/-]*$")

@@ -1,6 +1,6 @@
 # Kế hoạch Phase 13 — AI cố vấn theo công việc và tiến trình
 
-Ngày **25/11/2026**. **Kế hoạch để xem xét; chưa triển khai, chưa nghiệm thu.** Baseline **`2f2e29d`**, head **`20261125_0012`**. Đọc [dự thảo contract](../../phase-13-contract.vi.md), [báo cáo Phase 12](../../phase-12-report.vi.md) và [lộ trình tổng thể](../../nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md).
+Thiết kế **25/11/2026**, bàn giao **01/12/2026**. Baseline code **`2f2e29d`**, commit kế hoạch **`1565569`**, head cũ **`20261125_0012`**, migration mới **`20261201_0013`**. **Task 0–7 hoàn thành trong phạm vi nghiệm thu offline local; bản Docker chính đã cập nhật và giữ nguyên dữ liệu cũ.** Gemini thật chưa kiểm chứng. Xem [báo cáo kết quả](../../phase-13-report.vi.md), [contract](../../phase-13-contract.vi.md), [quy tắc kiểm chứng](../../phase-13-validation.vi.md) và [hướng dẫn theo role](../../phase-13-huong-dan.vi.md).
 
 ## 1. Kết quả muốn đạt
 
@@ -34,14 +34,14 @@ Chốt audience/scope, danh mục nguồn, kiểu handoff và giới hạn trong
 
 | Task | Phụ thuộc | Đầu ra có thể review | Trạng thái |
 | --- | --- | --- | --- |
-| 0 | Phase 12 | Chốt nghiệp vụ, ví dụ, output, quyền, wireframe và budget | Chưa thực hiện gate |
-| 1 | 0 | Migration/thread/turn/context/handoff/usage constraints | Chưa triển khai |
-| 2 | 1 | Context builder có nguồn, giới hạn, tính toán và freshness | Chưa triển khai |
-| 3 | 1–2 | Một lượt hỏi an toàn, schema/adapter/lease/replay/quota | Chưa triển khai |
-| 4 | 2–3 | Hội thoại nhiều lượt và lịch sử riêng tư theo scope | Chưa triển khai |
-| 5 | 3–4 | Panel AI theo ngữ cảnh cho nhân viên, quản lý và HR | Chưa triển khai |
-| 6 | 2–5 | Preview/handoff/chia sẻ có người xác nhận và truy vết | Chưa triển khai |
-| 7 | 0–6 | Demo, hồi quy, chất lượng câu trả lời, tài liệu và nâng cấp an toàn | Chưa triển khai |
+| 0 | Phase 12 | Chốt nghiệp vụ, ví dụ, output, quyền, wireframe và budget | Đã chốt trong contract/validation |
+| 1 | 0 | Migration/thread/turn/context/handoff/usage constraints | Đã triển khai, kiểm tra offline |
+| 2 | 1 | Context builder có nguồn, giới hạn, tính toán và freshness | Đã triển khai, kiểm tra offline |
+| 3 | 1–2 | Một lượt hỏi an toàn, schema/adapter/lease/replay/quota | Đã triển khai, kiểm tra offline |
+| 4 | 2–3 | Hội thoại nhiều lượt và lịch sử riêng tư theo scope | Đã triển khai, kiểm tra offline |
+| 5 | 3–4 | Panel AI theo ngữ cảnh cho nhân viên, quản lý và HR | Đã triển khai, kiểm tra offline |
+| 6 | 2–5 | Preview/handoff/chia sẻ có người xác nhận và truy vết | Đã triển khai, kiểm tra offline |
+| 7 | 0–6 | Demo, hồi quy, chất lượng câu trả lời, tài liệu và nâng cấp an toàn | Hoàn thành offline local; live quality chưa kiểm chứng, xem báo cáo |
 
 Thực hiện theo lát cắt: một câu hỏi của Huy trên một work item → nguồn/đáp án đúng → Mai Anh riêng tư → HR metadata → lịch sử và các đề xuất có xác nhận. Không chờ cuối phase mới kiểm tra quyền hoặc rollback.
 
@@ -59,7 +59,7 @@ Thực hiện theo lát cắt: một câu hỏi của Huy trên một work item 
 
 ## Task 1 — Schema và repository theo scope
 
-- Module mới `apps/api/app/modules/coaching`; migration dự kiến `20261125_0013` nối head hiện có, kiểm tra lại số revision khi code.
+- Module mới `apps/api/app/modules/coaching`; migration thực tế `20261201_0013` nối head `20261125_0012`.
 - Tạo năm nhóm bảng trong contract; FK owner/anchor cùng cycle/plan, question/context/identity và receipt đã xác nhận bất biến; projection trạng thái có version.
 - Unique actor/request UUID, thứ tự turn theo thread, partial unique RUNNING mỗi actor, constraint trạng thái/lease/hash. Budget bền vững/cập nhật nguyên tử, không phụ thuộc một replica.
 - List/detail theo owner và quyền hiện tại trong SQL trước pagination; metadata DTO khác DTO nội dung. Tách lưu trữ nội dung riêng khỏi audit/log chung.

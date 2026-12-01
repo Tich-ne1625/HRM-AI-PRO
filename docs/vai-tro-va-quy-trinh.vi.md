@@ -6,7 +6,7 @@ Xem [bản đồ giao diện theo role](giao-dien-theo-role.vi.md) để biết 
 
 Tài liệu này giải thích **cách hệ thống vận hành**. Khi đã hiểu, dùng [bài nghiệm thu từng bước](nghiem-thu.vi.md) để thao tác trên dữ liệu demo.
 
-**Hướng nâng cấp đang đề xuất:** [quản lý cả quá trình làm việc và AI cố vấn](nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md). Tài liệu đó mô tả quyền mới dự kiến của nhân viên/quản lý; các thao tác giao việc, cập nhật bằng chứng và check-in chưa được triển khai. Các mục dưới đây vẫn mô tả phiên bản đang chạy.
+**Đã có quản lý cả quá trình qua Phase 11–13:** [giao việc và nghiệm thu](phase-11-huong-dan.vi.md), [số đo có nguồn và check-in](phase-12-huong-dan.vi.md), [AI cố vấn riêng trong lúc làm việc](phase-13-huong-dan.vi.md). Các mục đánh giá/tính điểm bên dưới mô tả chế độ **LEGACY**; phần bổ sung cuối tài liệu giải thích **CONTINUOUS**. Điểm/chốt cuối kỳ CONTINUOUS tiếp nối ở Phase 14, chưa triển khai.
 
 ## 1. Dự án giải quyết việc gì?
 
@@ -95,7 +95,7 @@ HR xem toàn bộ phạm vi nhân sự và có màn hình riêng để xem phả
 | Tính hoặc tính lại điểm | **Kết quả → Tính điểm hiệu suất / Tính lại điểm** | HR và nhân viên có thể đọc kết quả trong phạm vi |
 | Đọc tổng hợp, lịch sử và AI chung | **Kết quả**, **Lịch sử tính điểm**, **Tư vấn AI đã lưu** | Theo dõi bằng chứng và gợi ý cải thiện cho nhóm |
 
-**Giới hạn:** không quản trị tài khoản, không tạo/kích hoạt/đóng kỳ, không quản trị phân công phản hồi, không chốt kết quả, không tạo AI hoặc đọc AI nội bộ HR. Quyền sửa KPI/tính điểm chỉ hiện khi quan hệ quản lý và trạng thái hồ sơ cho phép; không tự chấm hồ sơ của mình bằng quyền quản lý.
+**Giới hạn:** không quản trị tài khoản, không tạo/kích hoạt/đóng kỳ, không quản trị phân công phản hồi, không chốt kết quả, không tạo AI báo cáo của HR hoặc đọc AI nội bộ HR. Quản lý được hỏi cố vấn riêng trong CONTINUOUS. Quyền sửa KPI/tính điểm LEGACY chỉ hiện khi quan hệ quản lý và trạng thái hồ sơ cho phép; không tự chấm hồ sơ của mình bằng quyền quản lý.
 
 Trong demo, Nguyễn Lan quản lý trực tiếp An/Bình/Dũng; Trần Huy quản lý Hà/Linh. Nguyễn Lan không có quyền quản lý Hà/Linh. Quan hệ quản lý nhiều tầng không tự mở quyền xem mọi cấp bên dưới.
 
@@ -199,7 +199,7 @@ Mọi phản hồi đã gửi được tính ngang nhau, gồm cả phản hồi
 
 ## 12. Bàn giao qua thông báo
 
-**Bổ sung Phase 11:** các mục nhập actual/tính điểm/chốt ở trên mô tả kỳ **LEGACY**. Với kỳ **CONTINUOUS**, quản lý thống nhất kế hoạch và giao đầu ra; nhân viên xác nhận, cập nhật, báo vướng và nộp bằng chứng; quản lý nghiệm thu/trả lại; HR theo dõi sự thống nhất và kích hoạt kỳ. ADMIN không xem công việc. Chưa có điểm cuối kỳ theo tiến trình hoặc AI cố vấn. Xem [hướng dẫn mới theo đúng thứ tự role](phase-11-huong-dan.vi.md) để không trộn hai chế độ.
+**Bổ sung Phase 11–13:** các mục nhập actual/tính điểm/chốt ở trên mô tả kỳ **LEGACY**. Với **CONTINUOUS**, quản lý thống nhất kế hoạch và giao đầu ra; nhân viên xác nhận, cập nhật, báo vướng, nộp bằng chứng và khai số có nguồn; quản lý nghiệm thu và xác minh; hai bên check-in và theo dõi hỗ trợ; HR điều phối, ADMIN không xem công việc. Nhân viên/quản lý có hội thoại cố vấn AI riêng; HR chỉ hỏi số lượng điều phối, không đọc hội thoại của hai bên. Chọn chia sẻ chỉ tạo một comment có nhãn AI, muốn thành việc/chuẩn bị phải xem trước và xác nhận. Chưa có điểm/chốt cuối kỳ CONTINUOUS. Xem [hướng dẫn Phase 13](phase-13-huong-dan.vi.md) để thực hành theo thứ tự role.
 
 HR tổ chức và chốt; quản lý cung cấp bằng chứng và tính điểm. Hệ thống gửi tin cho người liên quan qua chuông **Thông báo** trên header. Ví dụ: HR giao SELF → Bình có tin và việc gửi phiếu; Bình gửi → HR/quản lý có tin cập nhật; quản lý tính điểm → HR có việc kiểm tra/chốt; HR chốt → Bình/quản lý nhận tin kết quả đã chốt.
 

@@ -28,6 +28,17 @@ function ChatWindow() {
   const count = conversations.data?.unread_count ?? 0;
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const exclusive = (event: Event) => {
+      if (!isOpen) return;
+      if ([...panel.current?.querySelectorAll<HTMLTextAreaElement>("textarea") ?? []].some((input) => input.value.trim())) {
+        event.preventDefault(); return;
+      }
+      setOpen(false); setDismissed(messageLink);
+    };
+    window.addEventListener("insighthr-exclusive-panel", exclusive);
+    return () => window.removeEventListener("insighthr-exclusive-panel", exclusive);
+  }, [isOpen, messageLink]);
   useEffect(() => { if (isOpen) panel.current?.querySelector<HTMLButtonElement>("button")?.focus(); }, [isOpen]);
   function close() { setOpen(false); setDismissed(messageLink); trigger.current?.focus(); }
   function select(person: Person) { setPeer(person); setDismissed(messageLink); }

@@ -24,6 +24,11 @@ def drop_test_tables(engine: Engine) -> None:
         raise ValueError("Cleanup requires an explicitly disposable _test database")
     with engine.begin() as connection:
         for table in (
+            "coaching_handoffs",
+            "coaching_contexts",
+            "coaching_turns",
+            "coaching_threads",
+            "coaching_usage_buckets",
             "notifications",
             "progress_events",
             "checkin_actions",

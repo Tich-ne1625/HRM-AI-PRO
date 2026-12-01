@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Coroutine
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -28,31 +29,44 @@ class Provider(Protocol):
     def generate(self, payload: dict[str, Any]) -> ProviderResult: ...
 
 
+def run_provider[T](call: Coroutine[Any, Any, T]) -> T:
+    try:
+        return asyncio.run(call)
+    except TimeoutError:
+        raise ProviderError("provider_timeout") from None
+    except ProviderError:
+        raise
+    except Exception as error:
+        code = getattr(error, "code", 0)
+        code = code if isinstance(code, int) else 0
+        logger.warning("Gemini request failed (HTTP %d)", code)
+        mapped = {
+            400: "provider_configuration",
+            401: "provider_configuration",
+            403: "provider_configuration",
+            404: "provider_model_unavailable",
+            429: "provider_quota",
+        }.get(code, "provider_unavailable")
+        raise ProviderError(mapped) from None
+
+
 class GeminiProvider:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
     def generate(self, payload: dict[str, Any]) -> ProviderResult:
-        try:
-            return asyncio.run(self._generate(payload))
-        except TimeoutError:
-            raise ProviderError("provider_timeout") from None
-        except ProviderError:
-            raise
-        except Exception as error:
-            code = getattr(error, "code", 0)
-            code = code if isinstance(code, int) else 0
-            logger.warning("Gemini request failed (HTTP %d)", code)
-            mapped = {
-                400: "provider_configuration",
-                401: "provider_configuration",
-                403: "provider_configuration",
-                404: "provider_model_unavailable",
-                429: "provider_quota",
-            }.get(code, "provider_unavailable")
-            raise ProviderError(mapped) from None
+        return run_provider(self._generate(payload))
 
     async def _generate(self, payload: dict[str, Any]) -> ProviderResult:
+        raw, model = await self._raw(payload, SYSTEM_PROMPT, AnalysisOutput.model_json_schema())
+        try:
+            return ProviderResult(parse_output(raw), model)
+        except ValueError:
+            raise ProviderError("provider_invalid_output") from None
+
+    async def _raw(
+        self, payload: dict[str, Any], prompt: str, schema: dict[str, Any]
+    ) -> tuple[str, str | None]:
         # Lazy import/client construction: keyless startup and saved GETs never initialize an SDK.
         from google import genai
         from google.genai import types
@@ -73,9 +87,9 @@ class GeminiProvider:
                     model=self.settings.gemini_model,
                     contents=canonical(payload),
                     config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
+                        system_instruction=prompt,
                         response_mime_type="application/json",
-                        response_json_schema=AnalysisOutput.model_json_schema(),
+                        response_json_schema=schema,
                         max_output_tokens=self.settings.gemini_max_output_tokens,
                         tools=[],
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(
@@ -88,11 +102,7 @@ class GeminiProvider:
                     raise ProviderError("provider_blocked")
                 if not response.text:
                     raise ProviderError("provider_invalid_output")
-                try:
-                    output = parse_output(response.text)
-                except ValueError:
-                    raise ProviderError("provider_invalid_output") from None
-                return ProviderResult(output, response.model_version)
+                return response.text, response.model_version
         finally:
             try:
                 await client.aclose()

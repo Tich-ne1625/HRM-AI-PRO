@@ -413,3 +413,27 @@ details[open] > summary { margin-bottom: 1rem; }
 .workspace .chat-refresh { font-size: 11px; padding: 5px; border: 0; border-top: 1px solid #e2e8f0; border-radius: 0; background: #fff; color: #64748b; }
 @media (max-width: 1000px) { .feed-layout { grid-template-columns: minmax(0, 1fr); } .feed-guidance { display: none; } }
 @media (max-width: 600px) { .feed-heading { align-items: flex-start; gap: 16px; flex-direction: column; } .feed-card { padding: 18px; } .chat-window { bottom: 12px; right: 12px; } .workspace .chat-launcher { bottom: 16px; right: 16px; } }
+/* Contextual coaching uses the existing workspace dialog and business forms. */
+.coaching-panel { min-width: 0; padding: .5rem; }
+.coaching-panel .work-tabs { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); padding-block: .5rem; }
+.coaching-panel [role="tabpanel"] > * + * { margin-top: 1rem; }
+.coaching-panel textarea, .coaching-handoff input, .coaching-handoff select { width: 100%; min-width: 0; }
+.coaching-panel .work-card, .coaching-panel dd, .coaching-panel li { overflow-wrap: anywhere; }
+.coaching-panel dl > div { padding-block: .3rem; }
+.coaching-panel dt { color: #526173; font-size: .85rem; }
+.coaching-panel dd { margin: .2rem 0 .5rem; }
+.coaching-panel h5 { font-size: .95rem; margin: 1rem 0 .4rem; }
+.coaching-handoff fieldset { min-width: 0; border: 1px solid #dbe2eb; border-radius: .75rem; padding: 1rem; }
+.coaching-handoff fieldset label + label { margin-top: .75rem; }
+.coaching-handoff .checkbox-label { align-items: flex-start; }
+.coaching-handoff input[type="checkbox"] { flex: 0 0 1rem; width: 1rem; margin-top: .2rem; }
+.coaching-answer { border-inline-start: 3px solid #5367d8; }
+.coaching-trigger { margin-block: .5rem; }
+@media (max-width: 600px) {
+  .coaching-panel { padding: 0; }
+  .coaching-panel .section-heading { align-items: flex-start; flex-direction: column; gap: .5rem; }
+  .coaching-panel .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .coaching-panel .work-tabs { gap: .25rem; }
+  .coaching-panel .work-tabs button { flex: 1; padding-inline: .5rem; }
+  .coaching-handoff fieldset { padding: .75rem; }
+}
