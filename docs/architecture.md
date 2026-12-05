@@ -5,6 +5,8 @@ Status: Approved; Phases 1–10 implemented and CI-verified as of 2026-10-25. Ph
 
 ## Implementation status
 
+2026-12-05 Phase 14 planning: the [eight-task plan](superpowers/plans/2026-12-05-phase-14-evidence-based-review.md) and [proposed business contract](phase-14-contract.vi.md) cover evidence reconciliation, exact CONTINUOUS scoring, manager publication, employee responses and HR finalization/closure. Proposed safeguards include scoped correction windows, a minimum 72-hour response period and a distinct no-score outcome for insufficient evidence. This is documentation awaiting implementation approval; runtime/schema remain Phase 13 (`20261201_0013`). LEGACY scoring and private coaching remain separate.
+
 2026-12-01 Phase 13 implementation: private contextual AI coaching is implemented in a separate `coaching` module and migration `20261201_0013`. Owner/audience/anchor stay fixed; every operation checks current authority. Bounded source manifests and history feed a strict provider schema through the existing Gemini transport. Reserve and complete use short transactions; no connection/lock is held during the provider call. Confirmed handoffs reuse work/check-in services inside one outer transaction with receipt, audit and notifications. The web reuses existing dialogs/forms and four business tabs. See the [walkthrough](phase-13-huong-dan.vi.md) and [validation decisions](phase-13-validation.vi.md). Final CONTINUOUS scoring remains Phase 14.
 
 2026-11-25 Phase 12 implementation: the `progress` module and migration `20261125_0012` add verified measurement streams, corrections/voids, atomic source suspension on work reopening, exact reproducible aggregate snapshots and scoped two-way check-ins/support actions. Role-aware web views reuse the work workspace, modal shell and notification SSE connection. Existing cycles and business rows are preserved. No CONTINUOUS final scoring or AI coaching is enabled. See the [contract](phase-12-contract.vi.md), [walkthrough](phase-12-huong-dan.vi.md), [plan](superpowers/plans/2026-11-25-phase-12-measurements-checkins.md) and [validation report](phase-12-report.vi.md).
@@ -27,7 +29,7 @@ InsightHR is a university capstone for employee performance management. The demo
 
 At the initial design on 2026-10-03, the workspace was empty with no existing application architecture to preserve. This proposal established `hrm-ai/`; its current implementation is summarized above.
 
-Scope excludes payroll, attendance, recruitment, CV parsing, microservices, Kafka, Redis, vector databases, and Helm. Internal feed/direct chat and Phase 11 work-process management were added after the initial design; contextual AI coaching remains a proposed extension. Use fictional data in demos. No external service is required for numeric scoring.
+Scope excludes payroll, attendance, recruitment, CV parsing, microservices, Kafka, Redis, vector databases, and Helm. Internal feed/direct chat and Phases 11–13 work-process management, verified measurements/check-ins and contextual AI coaching were added after the initial design. Evidence-based CONTINUOUS final scoring remains the Phase 14 proposal. Use fictional data in demos. No external service is required for numeric scoring.
 
 ## 1. Proposed architecture
 
