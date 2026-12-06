@@ -26,7 +26,7 @@ Không sửa ngầm target/policy đang ACTIVE, đổi quản lý bằng thao t�
 | A4 | Hiển thị trong sidebar có sẵn, deep link đúng role | Không thêm tab/menu; đã đọc không hoàn thành nghiệp vụ |
 | A5 | Test, hướng dẫn, deploy có đối chiếu dữ liệu và báo cáo | Unit/integration/race, quality, Docker worker, hồi quy CI, bảo toàn dữ liệu |
 
-15A dùng schema hiện có: `audit_logs` làm receipt với UUID xác định, `notifications` lưu inbox. Không thêm migration hoặc đổi head chỉ để chạy lịch. Worker dùng một kết nối, giới hạn batch 100 (tối đa 200), khóa transaction phối hợp với writer và không giữ kết nối trong lúc ngủ.
+15A dùng schema hiện có: `audit_logs` làm receipt với UUID xác định, `notifications` lưu inbox. Không thêm migration hoặc đổi head chỉ để chạy lịch. Worker dùng pool tối đa một kết nối, giới hạn batch 100 (tối đa 200), khóa transaction phối hợp với writer; không giữ transaction hay mượn kết nối từ pool trong lúc ngủ.
 
 ## 3. Kiểm chứng bắt buộc
 

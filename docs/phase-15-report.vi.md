@@ -14,6 +14,7 @@ Receipt UUID xác định lưu trong audit; receipt, notification và tín hiệ
 | --- | --- |
 | Kiểm tra chức năng đợt đầu | 24 test đạt; sau đó bổ sung batch 100, ranh giới ngày/hạn và các ca quyền/rollback |
 | Bộ kiểm tra 15A bản cuối | 32 test đạt, gồm 9 unit và 23 integration; batch 100 tin không N+1, đổi ngày/hạn, mất quản lý, LEGACY và lỗi ghi receipt |
+| Lặp cạnh tranh | 5/5 lượt đạt: hai worker cùng chạy chỉ tạo một tin; writer giữ guard thì trả busy, không deadlock |
 | Hồi quy mở rộng local | 522 test đạt: unit, nhắc hạn, thông báo, công việc, tiến trình, kết quả cuối kỳ/quyền và quản trị tài khoản |
 | Unit heartbeat và cấu hình bản cuối | 9 test đạt; kiểm tra health không import ORM, settings ứng dụng hay provider |
 | Chất lượng mã | Ruff sạch; mypy sạch 158 source files |
@@ -31,7 +32,7 @@ Artifacts local nằm trong `.superpowers/phase15/`: log/XML test, `browser/repo
 
 ## Trạng thái bàn giao
 
-Hồi quy local, bộ test cuối và đối chiếu dữ liệu bản chính đã đạt. Năm lượt lặp cạnh tranh và CI của commit mới đang được hoàn tất; chỉ xác nhận các gate đó khi có kết quả tương ứng. Không dùng CI đạt của baseline Phase 14 thay cho CI của Phase 15A.
+Hồi quy local, bộ test cuối, năm lượt cạnh tranh và đối chiếu dữ liệu bản chính đã đạt. Code được đẩy tại `0eb84c8`; [CI lượt đầu](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47649243069) đạt frontend/Docker và 1.116 test backend, còn một smoke test cũ chưa cập nhật danh sách service sau khi thêm worker. Đã cập nhật contract test cho service `reminders`, gồm quyền non-root, dependency, healthcheck, không mở cổng và chỉ nhận biến môi trường cần thiết. Đang kiểm chứng lại; chưa tuyên bố CI đạt trước khi có kết quả lượt mới.
 
 Phần này triển khai cho Docker Compose. Kubernetes scheduler, email/push ngoài hệ thống và benchmark tải doanh nghiệp chưa thuộc phạm vi. Demo dùng bộ dữ liệu quy trình Phase 12 để kiểm tra nhắc hạn trên tiến trình có thật trong hệ thống; không giả giờ hoặc thay dữ liệu tại cổng 3000 để ép có tin.
 

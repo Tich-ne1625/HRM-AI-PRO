@@ -12,7 +12,7 @@ def test_compose_service_dependency_and_persistence_contract() -> None:
     compose = _compose()
     services = compose["services"]
 
-    assert set(services) == {"postgres", "migrate", "api", "web"}
+    assert set(services) == {"postgres", "migrate", "api", "web", "reminders"}
     assert "healthcheck" in services["postgres"]
     assert "postgres_data:/var/lib/postgresql/data" in services["postgres"]["volumes"]
     assert "postgres_data" in compose["volumes"]
@@ -31,11 +31,26 @@ def test_compose_service_dependency_and_persistence_contract() -> None:
     assert services["api"]["healthcheck"]["test"][-1].endswith("/health/ready')")
     assert services["web"]["depends_on"]["api"]["condition"] == "service_healthy"
 
+    worker = services["reminders"]
+    assert worker["image"] == services["api"]["image"]
+    assert worker["depends_on"]["api"]["condition"] == "service_healthy"
+    assert worker["command"] == ["python", "-m", "app.cli.send_reminders", "--loop"]
+    assert worker["healthcheck"]["test"][-1] == "--healthcheck"
+    assert worker["environment"]["DATABASE_URL"] == services["api"]["environment"]["DATABASE_URL"]
+    # The worker has a database credential only, never application/AI secrets.
+    assert set(worker["environment"]) == {
+        "DATABASE_URL",
+        "REMINDER_INTERVAL_SECONDS",
+        "REMINDER_WINDOW_HOURS",
+        "REMINDER_BATCH_SIZE",
+    }
+    assert "ports" not in worker
+
 
 def test_application_containers_are_immutable_and_nonroot() -> None:
     services = _compose()["services"]
 
-    for service_name in ("migrate", "api", "web"):
+    for service_name in ("migrate", "api", "web", "reminders"):
         service = services[service_name]
         assert service["user"] == "10001:10001"
         assert "volumes" not in service
