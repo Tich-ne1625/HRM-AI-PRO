@@ -81,6 +81,29 @@ services:
     init: true
     restart: unless-stopped
 
+  reminders:
+    image: insighthr-api:local
+    user: "10001:10001"
+    command: ["python", "-m", "app.cli.send_reminders", "--loop"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-insighthr}:${POSTGRES_PASSWORD_URLENCODED:-change-me%40local-only}@postgres:5432/${POSTGRES_DB:-insighthr}
+      REMINDER_INTERVAL_SECONDS: ${REMINDER_INTERVAL_SECONDS:-300}
+      REMINDER_WINDOW_HOURS: ${REMINDER_WINDOW_HOURS:-24}
+      REMINDER_BATCH_SIZE: ${REMINDER_BATCH_SIZE:-100}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.cli.send_reminders", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 192m
+    cpus: 0.5
+    init: true
+    restart: unless-stopped
+
   web:
     image: insighthr-web:local
     build:

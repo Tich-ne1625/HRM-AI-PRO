@@ -1,5 +1,9 @@
 # API contract
 
+## Automatic reminders — Phase 15A
+
+No new HTTP endpoint. A separate Compose worker writes scoped inbox notifications using existing `GET /api/v1/notifications`, read/read-all commands and SSE events. The CLI `python -m app.cli.send_reminders --once|--loop|--healthcheck` exposes no clock override or AI operation. Reads and deep links still enforce current permissions; reading a reminder does not complete a task or acknowledge a settlement publication. See the [reminder contract](phase-15-reminders-contract.vi.md).
+
 ## Evidence-based CONTINUOUS settlement — Phase 14
 
 Prefix `/api/v1/settlements`. All operations recheck current account/session and scope; ADMIN has no access. EMPLOYEE reads their own evidence and responds; the direct MANAGER reconciles, publishes and replies, without self-review. HR receives published results and coordination metadata, manages correction windows and finalizes; HR does not receive measurement payloads, private preparation, coaching conversations or per-goal numerical evidence.

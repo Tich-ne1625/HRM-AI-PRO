@@ -10,6 +10,8 @@ Hệ thống quản lý hiệu suất nhân viên: hồ sơ, KPI, phản hồi 3
 
 ## Chạy và xem ngay
 
+**Phase 15A — nhắc hạn tự động:** worker riêng nhắc đúng người đang giữ bước qua sidebar **Thông báo**, kể cả lúc người nhận không mở web. Có chống gửi trùng, giới hạn batch và tự thử lại khi bận/lỗi; không tự chấm điểm hoặc đổi trạng thái công việc. Xem [cách dùng và demo cổng 13079](docs/phase-15-huong-dan.vi.md), [báo cáo kiểm chứng](docs/phase-15-report.vi.md), [quy tắc nhắc hạn](docs/phase-15-reminders-contract.vi.md) và [kế hoạch Phase 15](docs/superpowers/plans/2026-12-06-phase-15-operational-workflows.md). Schema giữ `20261206_0014`. Các phần thay đổi mục tiêu/hạn và bàn giao quản lý vẫn thuộc kế hoạch tiếp theo.
+
 Phase 11 đã có [báo cáo nghiệm thu local](docs/phase-11-report.vi.md). Demo quy trình mới dùng `http://localhost:13039` theo [hướng dẫn riêng](docs/phase-11-huong-dan.vi.md); dữ liệu đang dùng ở cổng 3000 được giữ nguyên.
 
 **Phase 12 — số đo và check-in:** đã bổ sung luồng nhân viên nộp số có nguồn → quản lý xác minh → KPI cập nhật → check-in → giao và xác nhận hỗ trợ. Xem [hướng dẫn theo từng role, demo cổng 13049](docs/phase-12-huong-dan.vi.md), [quy tắc nghiệp vụ](docs/phase-12-contract.vi.md) và [báo cáo kiểm chứng](docs/phase-12-report.vi.md). Migration Phase 12 là `20261125_0012`; số chưa xác minh không được cộng, sửa số giữ lịch sử, HR chỉ điều phối. Trạng thái Phase 13–14 xem bên dưới.

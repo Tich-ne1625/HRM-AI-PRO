@@ -1,5 +1,13 @@
 # Deployment and operations
 
+## Phase 15A — durable reminders in Compose
+
+Compose now includes `reminders`, using the API image as UID 10001 with a single PostgreSQL connection, a 192 MB memory cap, no published port and no Gemini/signing secrets. Its loop runs every 300 seconds by default, selects a 24-hour window and delivers at most 100 messages per tick. Optional settings are `REMINDER_INTERVAL_SECONDS` (10–3600), `REMINDER_WINDOW_HOURS` (1–72) and `REMINDER_BATCH_SIZE` (1–200). Heartbeat health checks fail on stale/error ticks; lock contention is a healthy `busy` tick retried later. One-shot command: `docker compose --env-file .env exec reminders python -m app.cli.send_reminders --once`.
+
+Schema stays at `20261206_0014`; no main seed, conversion or credential change is needed. For a preservation comparison, back up and restore first (`scripts/phase15_preserve.py before|restore`), start the new API/web while reminders remain stopped, compare (`after`), then start `reminders`. These are guarded local acceptance helpers requiring the labeled disposable test database, not a general backup product. Keep the PostgreSQL volume. Stop only `reminders` to pause scheduled delivery; existing inbox/read state and business notifications remain available. Retaining the previous API image allows a schema-compatible rollback after stopping the worker; newly delivered notices/receipts stay in the database.
+
+The separate real-clock demo uses explicit project `insighthr-phase15-acceptance`, `--env-file infrastructure/docker/phase15.env.example` and `-f infrastructure/docker/phase15-test.compose.yml`. It has fictional data in its own named volume and loopback ports 13079/18079; no provider calls or clock controller. Its 72-hour window includes sample tasks due in three days. See the [walkthrough](phase-15-huong-dan.vi.md). This delivery adds a Compose worker only; the older Kubernetes manifests do not gain a scheduler automatically.
+
 ## Phase 14 — evidence-based settlement
 
 Schema head is `20261206_0014`, parent `20261201_0013`. Keep the existing PostgreSQL volume, accounts, passwords and `.env`; no main seed, cycle conversion or new AI setting is required. Build API/web, back up PostgreSQL, actually restore the dump into an isolated database, migrate, start the new application and compare the original rows/columns. `scripts/phase14_preserve.py before|restore|after` records only fingerprints/counts locally and never prints credentials or evidence bodies; its restore stage requires the task-owned disposable test container. The script is a local acceptance helper, not a generic production backup policy.

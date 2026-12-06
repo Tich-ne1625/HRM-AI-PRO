@@ -1,0 +1,93 @@
+# Real clock, fictional data, separate volume, no external AI provider.
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: reminders_demo_test
+      POSTGRES_USER: insighthr_test
+      POSTGRES_PASSWORD: test-password
+    volumes:
+      - demo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U insighthr_test -d reminders_demo_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: insighthr-api:phase15-acceptance
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment: &api-environment
+      APP_ENV: test
+      AUTH_ACCESS_SECRET: phase15-isolated-signing-key-32-characters
+      WEB_ORIGIN: http://localhost:13079
+      DATABASE_URL: postgresql+psycopg://insighthr_test:test-password@postgres:5432/reminders_demo_test
+      GEMINI_ENABLED: "false"
+      AUTH_LOGIN_MAX_ATTEMPTS: "100"
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    image: insighthr-api:phase15-acceptance
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:18079:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  seed:
+    image: insighthr-api:phase15-acceptance
+    environment: *api-environment
+    command: [python, -m, app.cli.seed_progress_demo]
+    depends_on:
+      api:
+        condition: service_healthy
+  reminders:
+    image: insighthr-api:phase15-acceptance
+    command: [python, -m, app.cli.send_reminders, --loop]
+    environment:
+      DATABASE_URL: postgresql+psycopg://insighthr_test:test-password@postgres:5432/reminders_demo_test
+      REMINDER_INTERVAL_SECONDS: "10"
+      REMINDER_WINDOW_HOURS: "72"
+      REMINDER_BATCH_SIZE: "100"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -m, app.cli.send_reminders, --healthcheck]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    mem_limit: 192m
+    cpus: 0.5
+    init: true
+    restart: unless-stopped
+  web:
+    image: insighthr-web:phase15-acceptance
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+    environment:
+      APP_ENV: test
+      API_INTERNAL_URL: http://api:8000
+      WEB_ORIGIN: http://localhost:13079
+    ports:
+      - "127.0.0.1:13079:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  demo_data:

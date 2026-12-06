@@ -1,5 +1,7 @@
 # InsightHR architecture proposal
 
+Phase 15A adds a separate Compose reminder worker using the existing API image, PostgreSQL audit receipts and durable notification inbox/SSE. Its bounded selection uses current roles, task status and workflow cutoffs; receipts, notices and delivery signals commit atomically. It does not invoke AI, change scores or business state, or introduce a migration (head remains `20261206_0014`). The [staged Phase 15 plan](superpowers/plans/2026-12-06-phase-15-operational-workflows.md) separates this delivery from later amendments, manager handover and pilot work.
+
 Date: 2026-10-03  
 Status: Approved; Phases 1–10 implemented and CI-verified as of 2026-10-25. Phase 10 local Kubernetes/UI acceptance is recorded in phase-10-report.vi.md. Production/cloud deployment and full live/private Gemini advice quality remain separate.
 

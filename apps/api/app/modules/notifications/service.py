@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select, text, update
+from sqlalchemy import and_, func, literal, or_, select, text, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -88,6 +88,16 @@ def visible(user: User) -> ColumnElement[bool]:
         Notification.recipient_id == user.id,
         Notification.recipient_role == user.role.value,
         or_(
+            and_(
+                Notification.kind == "reminder.coordination",
+                literal(user.role == UserRole.HR),
+                select(ReviewCycle.id)
+                .where(
+                    ReviewCycle.id == Notification.cycle_id,
+                    ReviewCycle.workflow_mode == "CONTINUOUS",
+                )
+                .exists(),
+            ),
             work_notice,
             post_notice,
             message_notice,
@@ -98,6 +108,34 @@ def visible(user: User) -> ColumnElement[bool]:
 
 
 def present(row: Notification, user: User, subject: str = "", cycle: str = "") -> NotificationView:
+    if row.kind.startswith("reminder."):
+        titles = {
+            "reminder.work": "Nhắc hạn · công việc đang cần xử lý",
+            "reminder.support": "Nhắc hạn · hành động hỗ trợ đang chờ",
+            "reminder.feedback": "Nhắc hạn · phiếu phản hồi chưa gửi",
+            "reminder.response": "Nhắc hạn · quyền xem và phản hồi kết quả",
+            "reminder.coordination": "Nhắc điều phối · hồ sơ cuối kỳ còn mở",
+        }
+        href = (
+            f"/feedback/{row.assignment_id}"
+            if row.assignment_id
+            else f"/work-management?item={row.work_item_id}"
+            if row.work_item_id
+            else f"/work-management?checkin={row.checkin_id}"
+            if row.checkin_id
+            else f"/employees/{row.employee_id}/performance?cycle_id={row.cycle_id}"
+            if row.kind == "reminder.response"
+            else f"/review-cycles/{row.cycle_id}"
+        )
+        return NotificationView(
+            id=row.id,
+            title=titles.get(row.kind, "Nhắc hạn công việc"),
+            message=f"{cycle}. Mở để kiểm tra người đang giữ bước và hạn hiện hành. "
+            "Đọc thông báo không hoàn tất công việc và không có nghĩa đồng ý đánh giá.",
+            href=href,
+            created_at=row.created_at,
+            read_at=row.read_at,
+        )
     if row.kind.startswith("progress."):
         title = {
             "progress.measurement.submit": "Có số đo KPI chờ xác minh",

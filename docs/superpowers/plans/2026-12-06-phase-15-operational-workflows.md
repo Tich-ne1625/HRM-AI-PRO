@@ -1,0 +1,44 @@
+# Phase 15 — Ngoại lệ văn phòng và vận hành theo tiến trình
+
+Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema `20261206_0014`. Phase 14 đã nghiệm thu local và [CI đạt](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47642670801). Người dùng yêu cầu tiếp tục và chọn ưu tiên **nhắc hạn tự động, chống gửi trùng**. Lượt này triển khai **15A**; các phần 15B–15D dưới đây là kế hoạch, không được báo là đã có chức năng.
+
+[Lộ trình tổng thể](../../nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md) · [Contract 15A](../../phase-15-reminders-contract.vi.md) · [Hướng dẫn vận hành](../../phase-15-huong-dan.vi.md).
+
+## 1. Phân chia phạm vi
+
+| Phần | Kết quả dùng được | Điều kiện và giới hạn |
+| --- | --- | --- |
+| **15A — Nhắc hạn tự động** | Worker riêng tạo thông báo bền vững khi người nhận offline; chống trùng, đúng scope, heartbeat, retry | Được người dùng chọn triển khai trước; đang kiểm chứng trong lượt này |
+| **15B — Đề nghị thay đổi có hiệu lực** | Bắt đầu với đổi hạn công việc có lý do, hạn gốc và phê duyệt; đặc tả riêng thay mục tiêu/trọng số/cách đo | Chưa code; cần chốt cách ghép kết quả trước/sau thay mục tiêu, người duyệt và xác nhận của nhân viên trước migration |
+| **15C — Bàn giao quản lý** | Người bàn giao/nhận, thời điểm hiệu lực, danh sách việc chờ và lịch sử quyền | Chưa code; không mở quyền hội thoại AI/preparation riêng hoặc sửa tác giả lịch sử; cần duyệt chính sách quyền lịch sử |
+| **15D — Thử vận hành thực tế** | Kịch bản 60 người, tình huống nghỉ phép/khóa tài khoản, đo hiệu năng và phiên thử người dùng | Chưa tuyên bố pilot; dùng dữ liệu hư cấu và báo số đo thật, không suy ra hiệu quả doanh nghiệp từ test |
+
+Không sửa ngầm target/policy đang ACTIVE, đổi quản lý bằng thao tác tổ chức cũ hoặc mở lại hồ sơ FINALIZED để làm demo. Khi 15B/15C được triển khai phải có contract và nghiệm thu riêng. Các phần này không phải một danh sách phase cố định mới cho toàn dự án.
+
+## 2. Task của 15A
+
+| Task | Đầu ra | Gate |
+| --- | --- | --- |
+| A0 | Contract: loại nhắc, người nhận, cutoff, chu kỳ lặp, quyền riêng tư | Đối chiếu writer và khả năng thao tác hiện hành |
+| A1 | Bộ chọn ứng viên bằng SQL, batch hữu hạn | Không N+1; loại bản đã nhắc trước LIMIT để không bỏ đói việc phía sau |
+| A2 | Receipt xác định + audit + notification + pg_notify trong một transaction | Lặp/chạy cạnh tranh không trùng; lỗi ghi hoặc signal hoàn tác toàn bộ |
+| A3 | CLI một lượt và worker loop độc lập API | Không cần người mở web; không truyền giờ giả hoặc key Gemini; retry an toàn, SIGTERM và heartbeat |
+| A4 | Hiển thị trong sidebar có sẵn, deep link đúng role | Không thêm tab/menu; đã đọc không hoàn thành nghiệp vụ |
+| A5 | Test, hướng dẫn, deploy có đối chiếu dữ liệu và báo cáo | Unit/integration/race, quality, Docker worker, hồi quy CI, bảo toàn dữ liệu |
+
+15A dùng schema hiện có: `audit_logs` làm receipt với UUID xác định, `notifications` lưu inbox. Không thêm migration hoặc đổi head chỉ để chạy lịch. Worker dùng một kết nối, giới hạn batch 100 (tối đa 200), khóa transaction phối hợp với writer và không giữ kết nối trong lúc ngủ.
+
+## 3. Kiểm chứng bắt buộc
+
+- Gửi khi không có SSE/browser; mở lại web vẫn thấy tin; đọc tin rồi chạy lại cùng chu kỳ không gửi trùng.
+- Trước/sau hạn, ngày UTC mới, đổi deadline/role, nhiều batch và khởi động lại process.
+- Hai worker cùng chạy, writer đang giữ khóa, audit/notification/signal thất bại; không có trạng thái nửa ghi.
+- Tài khoản bị khóa/đổi role, không còn thuộc cặp quản lý–nhân viên, việc đã xong/hủy, participant đã chốt hoặc cycle đã đóng.
+- Hết cutoff không nhắc người thực hiện thao tác đã bị khóa; HR chỉ nhận tin điều phối cấp kỳ, không nội dung nguồn/chấm điểm riêng.
+- Hành động hỗ trợ nhắc người giữ bước hiện tại; phản hồi dùng hạn hiệu lực; đã đọc đúng publication dừng nhắc đọc bản đó.
+- Hàng đợi lọc receipt trước LIMIT; không chỉ quét lặp 100 bản đã gửi rồi bỏ qua các bản phía sau.
+- Không gọi Gemini, tự công bố/chốt, tự phê duyệt, trừ điểm hoặc tạo đồng thuận.
+
+## 4. Bàn giao và bước tiếp
+
+Chỉ gọi **15A hoàn thành** sau khi có báo cáo kiểm chứng. Toàn Phase 15 vẫn chưa hoàn thành khi 15B–15D chưa triển khai. Sau đó trình bày contract thay đổi hạn/mục tiêu và bàn giao quản lý để người dùng xem trước; không dùng lựa chọn ưu tiên 15A làm phê duyệt mọi chính sách ở các phần còn lại.

@@ -12,13 +12,15 @@ from app.modules.auth.repository import AuthSessionRepository
 from app.modules.users.models import User, UserRole
 from app.modules.users.repository import UserRepository
 
+ORGANIZATION_WRITE_LOCK = 730031
+
 
 class OrganizationRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
     def lock_guard(self) -> None:
-        self.session.execute(select(func.pg_advisory_xact_lock(730031)))
+        self.session.execute(select(func.pg_advisory_xact_lock(ORGANIZATION_WRITE_LOCK)))
 
     def authorize_write(
         self,

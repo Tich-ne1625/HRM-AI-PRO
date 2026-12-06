@@ -1,0 +1,38 @@
+# Phase 15A — Báo cáo nhắc hạn tự động
+
+Ngày kiểm chứng: **06/12/2026**. Baseline Phase 14: `4c86ae6`. Phạm vi người dùng chọn: **nhắc hạn tự động, chống gửi trùng**. [Kế hoạch](superpowers/plans/2026-12-06-phase-15-operational-workflows.md) · [Contract](phase-15-reminders-contract.vi.md) · [Hướng dẫn thao tác](phase-15-huong-dan.vi.md).
+
+## Kết quả chức năng
+
+Worker riêng tạo tin trong sidebar Thông báo hiện có, kể cả khi người nhận offline. Năm nhóm gồm công việc, hành động hỗ trợ, phiếu phản hồi, quyền đọc/phản hồi kết quả đã công bố và HR điều phối hồ sơ còn mở sau hạn xác minh. Người nhận theo bước hiện hành; HR không nhận nội dung nguồn riêng và không nhập/xác minh số thay quản lý. Đọc tin không hoàn thành công việc hoặc tạo đồng thuận với đánh giá.
+
+Receipt UUID xác định lưu trong audit; receipt, notification và tín hiệu realtime cùng transaction. Lặp lệnh, chạy đồng thời hoặc khởi động lại không nhân đôi tin trong cùng pha/ngày UTC/deadline/role. Batch lọc tin đã gửi trước LIMIT, mặc định 100, tối đa 200. Không giữ transaction trong lúc ngủ. Không tự đổi deadline, baseline, điểm, trạng thái nghiệp vụ hay gọi Gemini.
+
+## Bằng chứng local
+
+| Hạng mục | Kết quả đã ghi nhận |
+| --- | --- |
+| Kiểm tra chức năng đợt đầu | 24 test đạt; sau đó bổ sung batch 100, ranh giới ngày/hạn và các ca quyền/rollback |
+| Bộ kiểm tra 15A bản cuối | 32 test đạt, gồm 9 unit và 23 integration; batch 100 tin không N+1, đổi ngày/hạn, mất quản lý, LEGACY và lỗi ghi receipt |
+| Hồi quy mở rộng local | 522 test đạt: unit, nhắc hạn, thông báo, công việc, tiến trình, kết quả cuối kỳ/quyền và quản trị tài khoản |
+| Unit heartbeat và cấu hình bản cuối | 9 test đạt; kiểm tra health không import ORM, settings ứng dụng hay provider |
+| Chất lượng mã | Ruff sạch; mypy sạch 158 source files |
+| Docker demo riêng | Cổng web/API 13079/18079; seed hư cấu qua service nghiệp vụ, giờ thực, Gemini tắt; 4 tin nhắc, lượt sau 0 tin mới |
+| Khởi động lại worker demo | Healthy; vẫn 4 receipt/4 tin và 2 tin đã đọc, lệnh `--once` trả 0 tin mới |
+| Trình duyệt thực | Đủ 4 role; employee 3 tin, manager 1 tin, HR/Admin 0 tin việc riêng; lưu đã đọc và chỉ một dialog chi tiết |
+| Bố cục | Ảnh tại 1280 và 390 px, không tràn ngang; không lỗi JavaScript runtime |
+| Backup trước cập nhật | 285.622 byte, 49 bảng, 1.311 bản ghi; phục hồi thực vào DB riêng và đối chiếu toàn bộ cột/bản ghi đạt |
+| Schema | Giữ `20261206_0014`, không thêm migration |
+| Bản chính sau cập nhật | API/web/PostgreSQL/worker đều healthy; đối chiếu đủ 49 bảng/1.311 bản ghi giữ nguyên trước khi bật worker; lượt worker đầu 0 tin mới vì dữ liệu chính chưa thuộc điều kiện nhắc |
+
+Một lỗi vận hành phát hiện trong quá trình thử: healthcheck ban đầu tải toàn bộ thư viện nên vượt timeout khi worker bị giới hạn 0,5 CPU. Đã chuyển sang đọc heartbeat chỉ dùng thư viện chuẩn; demo với giới hạn CPU/RAM đó đã healthy. Worker có giới hạn RAM 192 MB, một kết nối DB, không có cổng và không nhận key AI/signing key.
+
+Artifacts local nằm trong `.superpowers/phase15/`: log/XML test, `browser/report.json`, ảnh các role, và `release/` chứa backup cùng fingerprint. Chúng không được commit; không đưa `.env`, cookie hoặc dữ liệu riêng vào báo cáo.
+
+## Trạng thái bàn giao
+
+Hồi quy local, bộ test cuối và đối chiếu dữ liệu bản chính đã đạt. Năm lượt lặp cạnh tranh và CI của commit mới đang được hoàn tất; chỉ xác nhận các gate đó khi có kết quả tương ứng. Không dùng CI đạt của baseline Phase 14 thay cho CI của Phase 15A.
+
+Phần này triển khai cho Docker Compose. Kubernetes scheduler, email/push ngoài hệ thống và benchmark tải doanh nghiệp chưa thuộc phạm vi. Demo dùng bộ dữ liệu quy trình Phase 12 để kiểm tra nhắc hạn trên tiến trình có thật trong hệ thống; không giả giờ hoặc thay dữ liệu tại cổng 3000 để ép có tin.
+
+**Toàn Phase 15 chưa hoàn thành:** 15B thay đổi hạn/mục tiêu, 15C bàn giao quản lý và 15D pilot vẫn là kế hoạch cần contract/nghiệm thu riêng. Kiểm chứng nhắc hạn không xác nhận khả năng kết nối hoặc chất lượng tư vấn Gemini thật.
