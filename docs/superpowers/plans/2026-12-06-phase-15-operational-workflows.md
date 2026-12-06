@@ -1,6 +1,6 @@
 # Phase 15 — Ngoại lệ văn phòng và vận hành theo tiến trình
 
-Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema `20261206_0014`. Phase 14 đã nghiệm thu local và [CI đạt](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47642670801). Người dùng yêu cầu tiếp tục và chọn ưu tiên **nhắc hạn tự động, chống gửi trùng**. Lượt này triển khai **15A**; các phần 15B–15D dưới đây là kế hoạch, không được báo là đã có chức năng.
+Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema lúc lập `20261206_0014`. Phase 14 đã nghiệm thu local và [CI đạt](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47642670801). Người dùng chọn ưu tiên **nhắc hạn tự động, chống gửi trùng**. Đến mốc hiện tại, **15A và 15B1 gia hạn** đã nghiệm thu riêng; **15B2, 15C, 15D** vẫn là kế hoạch, không được báo là đã có chức năng.
 
 [Lộ trình tổng thể](../../nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md) · [Contract 15A](../../phase-15-reminders-contract.vi.md) · [Hướng dẫn vận hành](../../phase-15-huong-dan.vi.md).
 
@@ -9,7 +9,7 @@ Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema `20261206_0014`. Phas
 | Phần | Kết quả dùng được | Điều kiện và giới hạn |
 | --- | --- | --- |
 | **15A — Nhắc hạn tự động** | Worker riêng tạo thông báo bền vững khi người nhận offline; chống trùng, đúng scope, heartbeat, retry | Đã triển khai và nghiệm thu A0–A5; xem [báo cáo](../../phase-15-report.vi.md) |
-| **15B — Đề nghị thay đổi có hiệu lực** | Bắt đầu với đổi hạn công việc có lý do, hạn gốc và phê duyệt; đặc tả riêng thay mục tiêu/trọng số/cách đo | 15B1 gia hạn đã có code, đang kiểm chứng theo [kế hoạch riêng](2026-12-06-phase-15b-deadline-amendments.md). 15B2 thay mục tiêu/trọng số/cách đo chưa code, cần chốt cách ghép kết quả trước/sau trước migration |
+| **15B — Đề nghị thay đổi có hiệu lực** | Bắt đầu với đổi hạn công việc có lý do, hạn gốc và phê duyệt; đặc tả riêng thay mục tiêu/trọng số/cách đo | **15B1 gia hạn đã nghiệm thu**, xem [kế hoạch riêng](2026-12-06-phase-15b-deadline-amendments.md) và [báo cáo](../../phase-15b-report.vi.md). 15B2 thay mục tiêu/trọng số/cách đo chưa code, cần chốt cách ghép kết quả trước/sau trước migration |
 | **15C — Bàn giao quản lý** | Người bàn giao/nhận, thời điểm hiệu lực, danh sách việc chờ và lịch sử quyền | Chưa code; không mở quyền hội thoại AI/preparation riêng hoặc sửa tác giả lịch sử; cần duyệt chính sách quyền lịch sử |
 | **15D — Thử vận hành thực tế** | Kịch bản 60 người, tình huống nghỉ phép/khóa tài khoản, đo hiệu năng và phiên thử người dùng | Chưa tuyên bố pilot; dùng dữ liệu hư cấu và báo số đo thật, không suy ra hiệu quả doanh nghiệp từ test |
 
@@ -43,4 +43,4 @@ Không sửa ngầm target/policy đang ACTIVE, đổi quản lý bằng thao t�
 
 **15A đã hoàn thành A0–A5:** 32 test riêng, 522 hồi quy local, năm lượt cạnh tranh, browser bốn role, phục hồi backup và đối chiếu dữ liệu đều đạt. [CI nghiệm thu tại `b4042ed`](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47652873656) đạt 1.117 test backend cùng quality/frontend/Docker; bản chính và demo đã healthy. Chi tiết và giới hạn ở [báo cáo](../../phase-15-report.vi.md).
 
-Toàn Phase 15 vẫn chưa hoàn thành. Theo yêu cầu tiếp tục, đã tách [contract 15B1 gia hạn](../../phase-15b-deadline-contract.vi.md) và triển khai phần này; [báo cáo](../../phase-15b-report.vi.md) ghi gate thực tế. Chưa dùng yêu cầu này làm phê duyệt thuật toán thay mục tiêu giữa kỳ hoặc chính sách bàn giao quản lý; 15B2–15D vẫn cần đặc tả và nghiệm thu riêng.
+Toàn Phase 15 vẫn chưa hoàn thành. **15B1 gia hạn đã hoàn thành** theo [contract](../../phase-15b-deadline-contract.vi.md), [báo cáo](../../phase-15b-report.vi.md) và [CI tại `0470d7a`](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47669748282): 1.147 backend / 225 web, migration và bảo toàn dữ liệu bản chính đều đạt. Chưa dùng yêu cầu tiếp tục làm phê duyệt thuật toán thay mục tiêu giữa kỳ hoặc chính sách bàn giao quản lý; 15B2–15D vẫn cần đặc tả và nghiệm thu riêng.

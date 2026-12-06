@@ -16,7 +16,7 @@ Quản lý cũng có thể đề nghị cho công việc của chính mình, nh�
 ## 2. Nhân viên gửi đề nghị
 
 1. Vào **Công việc**, mở công việc cần gia hạn. Cửa sổ chi tiết xuất hiện trên danh sách.
-2. Trong phần **Tổng quan**, mở khung **Thời hạn & đề nghị gia hạn**. Đọc **hạn gốc** và **hạn hiệu lực** trước khi nhập.
+2. Trong tab **Nội dung** của cửa sổ, mở khung **Thời hạn & đề nghị gia hạn**. Đọc **hạn gốc** và **hạn hiệu lực** trước khi nhập.
 3. Chọn hạn mới và ghi lý do cụ thể, chẳng hạn: “Khách hàng chuyển lịch đối soát sang thứ Sáu; cần thêm một ngày để hoàn tất biên bản”.
 4. Bấm **Xem lại đề nghị / quyết định**. Kiểm tra ngày giờ và lý do, sau đó bấm **Xác nhận đề nghị gia hạn**.
 5. Đề nghị hiện trạng thái chờ. Quản lý nhận thông báo và việc cần xử lý. Bạn vẫn làm việc theo hạn hiệu lực cũ trong lúc chờ.

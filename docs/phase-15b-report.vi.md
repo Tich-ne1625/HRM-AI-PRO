@@ -2,7 +2,7 @@
 
 Baseline `ffea0ed`, ngày triển khai **06/12/2026**. Phạm vi: đề nghị gia hạn của người thực hiện → quyết định của quản lý trực tiếp → cập nhật hạn hiệu lực, giữ hạn gốc và lịch sử. Xem [contract](phase-15b-deadline-contract.vi.md) và [hướng dẫn thực hành](phase-15b-huong-dan.vi.md).
 
-**Trạng thái: đang kiểm chứng và đóng gói; chưa tuyên bố hoàn thành release.**
+**Đã hoàn thành Phase 15B1 và nâng bản chính trong phạm vi đã kiểm chứng.** CI nghiệm thu tại `0470d7a`: **1.147 backend / 225 web**, quality/build và Docker smoke/persistence đều đạt. Các phần 15B2–15D chưa hoàn thành.
 
 ## Kết quả triển khai
 
@@ -13,9 +13,37 @@ Baseline `ffea0ed`, ngày triển khai **06/12/2026**. Phạm vi: đề nghị g
 - Sidebar sẵn có nhận thông báo và việc chờ duyệt. Bộ nhắc 15A đọc hạn hiệu lực mới sau khi phê duyệt; không xóa tin cũ hoặc dấu đọc.
 - Migration `20261206_0015` thêm bảng và mở rộng loại sự kiện, không backfill công việc cũ. Hạ migration bị từ chối nếu đã có lịch sử đề nghị.
 
-## Bằng chứng đang hoàn tất
+## Bằng chứng kiểm chứng
 
-Đợt hồi quy local đầu tiên đạt **82 test**. Web đạt **225/225**, gồm hai test luồng xem lại/xác nhận theo role; Ruff và mypy sạch trên 159 file nguồn. Đang kiểm chứng bổ sung migration, build cuối, browser, backup/restore và CI. Các con số nghiệm thu cuối sẽ được cập nhật sau khi chạy xong, không cộng các lần chạy trùng thành số test độc lập.
+| Gate | Kết quả |
+| --- | --- |
+| Hồi quy local | **82/82**: gia hạn, công việc, nhắc hạn, thông báo và smoke |
+| Migration/quyền bổ sung local | **48/48**: nâng/hạ, metadata, dữ liệu cũ, tài khoản khóa và hoàn tác đề nghị khi lỗi signal, cùng các kiểm tra schema/quyền đã có |
+| Cạnh tranh | **5 lượt liên tiếp đạt**, mỗi lượt gồm hai yêu cầu gửi cạnh tranh và hai quyết định cạnh tranh; chỉ một yêu cầu/quyết định thắng |
+| Backend quality | Ruff sạch; mypy **159 file nguồn** không lỗi |
+| Web | **225/225**, gồm hai test xác nhận đề nghị/quyết định; sau cập nhật nhỏ chạy lại 10/10 test workspace, TypeScript và ESLint đều đạt |
+| Image production | API và web build thành công; demo dùng hai image cuối tại `insighthr-*:phase15b-acceptance` |
+| Edge thật | Đăng nhập bốn role; gửi qua form → quản lý mở từ thông báo → duyệt qua form → nhân viên đọc hạn mới; HR/Admin GET riêng trả 404 |
+| Bố cục | Sáu ảnh ở **1280/390px**, không tràn ngang, một cửa sổ công việc, không lỗi JavaScript runtime |
+| Bảo toàn nghiệp vụ | Hạn gốc giữ nguyên; deadline chỉ đổi sau duyệt; version/revision/mục tiêu/xác nhận kế hoạch không đổi |
+| Backup/restore | Backup bản chính schema `0014`, phục hồi thật vào DB riêng; **49 bảng / 1.311 bản ghi** có fingerprint toàn bộ cột/dòng khớp |
+| CI | **1.147 backend / 225 web**, Ruff/mypy 159 file, lint/typecheck/build và Docker smoke/persistence đều đạt ở [run 47669748282, commit `0470d7a`](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47669748282) |
+| Nâng bản chính | Head **`20261206_0015`**, 50 bảng; toàn bộ 49 bảng / 1.311 dòng cũ giữ nguyên, bảng gia hạn mới rỗng |
+| Vận hành sau nâng cấp | Cổng **3000/8000** và demo **13089/18089** kết nối web–API thành công; API/web/PostgreSQL/worker cả hai stack healthy, migration/seed thoát mã 0 |
+
+Các lượt có kiểm tra trùng nên không cộng 82, 48 và các lượt cạnh tranh thành tổng test độc lập. Nhóm gia hạn có **30 trường hợp**; CI đầy đủ là gate hồi quy cuối.
+
+Đã sửa hai kỳ vọng kiểm chứng: trường hợp tài khoản bị khóa trả **403 tại lớp phân quyền** thay vì 409; Docker/persistence probe trước đây còn kỳ vọng schema `0014`, nay đồng bộ `0015`. Không bỏ hoặc nới bước đối chiếu dữ liệu trước/sau restart.
+
+Bằng chứng local ở thư mục Git-ignored `.superpowers/phase15b/`: `regression.xml`, `migration.xml`, `race-1.xml` đến `race-5.xml`, `browser/report.json`, sáu ảnh PNG và `release/before.json`, `release/restore.json`, `release/after.json`, `release/health.json`, `release/phase15b-before.dump`. Log/ảnh/metadata không in key Gemini, mật khẩu thật, token GitHub hoặc cookie; metadata dữ liệu chỉ có hash/count. Dump là bản sao đầy đủ của database, được giữ cục bộ ngoài Git.
+
+## Bàn giao bản chạy
+
+Bản chính `http://localhost:3000` đã dùng image mới, giữ nguyên volume PostgreSQL, tài khoản, mật khẩu và cấu hình `.env`. Không nạp lại demo, không chuyển kỳ LEGACY thành CONTINUOUS. Worker được tạm dừng trong lúc đối chiếu dữ liệu và đã bật lại bằng image mới sau khi khớp fingerprint.
+
+Image trước nâng cấp giữ tại `insighthr-api:phase15a-before-phase15b` và `insighthr-web:phase15a-before-phase15b`. Đây là bản lưu phục vụ phục hồi có kiểm soát; không chỉ đổi image về cũ khi database đã có lịch sử schema mới. Khi có đề nghị, downgrade bị chặn để giữ lịch sử; dùng forward fix hoặc bản phục hồi riêng.
+
+Demo `http://localhost:13089` đã có một đề nghị được duyệt qua form thật để xem hạn gốc/hạn hiệu lực. Có thể tiếp tục thử việc khác theo [hướng dẫn](phase-15b-huong-dan.vi.md). Container PostgreSQL test và hồ sơ Edge tạm của lượt nghiệm thu đã được dọn; giữ backup, ảnh, log và các stack demo hiện có.
 
 ## Giới hạn
 

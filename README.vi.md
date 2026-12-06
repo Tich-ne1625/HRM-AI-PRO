@@ -99,7 +99,7 @@ Chạy lại lệnh Compose có `--build`. Không đưa key vào biến `NEXT_PU
 **Compose** phù hợp để chạy hằng ngày. **Kubernetes local** dùng cho học triển khai, migration, ingress/TLS và phục hồi backup. Hai môi trường có dữ liệu riêng. Xem [hướng dẫn Kubernetes tiếng Việt](docs/kubernetes.vi.md).
 
 - [Báo cáo Phase 10 và bằng chứng kiểm thử](docs/phase-10-report.vi.md).
-- [Kiến trúc và lộ trình 10 phase](docs/architecture.md).
+- [Kiến trúc và lộ trình phát triển](docs/architecture.md).
 - [Database](docs/database.md), [API](docs/api.md), [triển khai](docs/deployment.md).
 - [Bảo mật và cấu hình vận hành](docs/phase-9-operations.vi.md).
 
