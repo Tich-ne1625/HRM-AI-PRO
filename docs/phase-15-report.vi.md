@@ -8,16 +8,16 @@ Worker riêng tạo tin trong sidebar Thông báo hiện có, kể cả khi ngư
 
 Receipt UUID xác định lưu trong audit; receipt, notification và tín hiệu realtime cùng transaction. Lặp lệnh, chạy đồng thời hoặc khởi động lại không nhân đôi tin trong cùng pha/ngày UTC/deadline/role. Batch lọc tin đã gửi trước LIMIT, mặc định 100, tối đa 200. Không giữ transaction trong lúc ngủ. Không tự đổi deadline, baseline, điểm, trạng thái nghiệp vụ hay gọi Gemini.
 
-## Bằng chứng local
+## Bằng chứng kiểm chứng
 
 | Hạng mục | Kết quả đã ghi nhận |
 | --- | --- |
-| Kiểm tra chức năng đợt đầu | 24 test đạt; sau đó bổ sung batch 100, ranh giới ngày/hạn và các ca quyền/rollback |
 | Bộ kiểm tra 15A bản cuối | 32 test đạt, gồm 9 unit và 23 integration; batch 100 tin không N+1, đổi ngày/hạn, mất quản lý, LEGACY và lỗi ghi receipt |
 | Lặp cạnh tranh | 5/5 lượt đạt: hai worker cùng chạy chỉ tạo một tin; writer giữ guard thì trả busy, không deadlock |
 | Hồi quy mở rộng local | 522 test đạt: unit, nhắc hạn, thông báo, công việc, tiến trình, kết quả cuối kỳ/quyền và quản trị tài khoản |
 | Unit heartbeat và cấu hình bản cuối | 9 test đạt; kiểm tra health không import ORM, settings ứng dụng hay provider |
 | Chất lượng mã | Ruff sạch; mypy sạch 158 source files |
+| CI nghiệm thu `b4042ed` | **1.117 test backend đạt**, Ruff/mypy đạt; frontend và Docker smoke/persistence đều đạt trong [workflow 47652873656](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47652873656) |
 | Docker demo riêng | Cổng web/API 13079/18079; seed hư cấu qua service nghiệp vụ, giờ thực, Gemini tắt; 4 tin nhắc, lượt sau 0 tin mới |
 | Khởi động lại worker demo | Healthy; vẫn 4 receipt/4 tin và 2 tin đã đọc, lệnh `--once` trả 0 tin mới |
 | Trình duyệt thực | Đủ 4 role; employee 3 tin, manager 1 tin, HR/Admin 0 tin việc riêng; lưu đã đọc và chỉ một dialog chi tiết |
@@ -32,7 +32,9 @@ Artifacts local nằm trong `.superpowers/phase15/`: log/XML test, `browser/repo
 
 ## Trạng thái bàn giao
 
-Hồi quy local, bộ test cuối, năm lượt cạnh tranh và đối chiếu dữ liệu bản chính đã đạt. Code được đẩy tại `0eb84c8`; [CI lượt đầu](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47649243069) đạt frontend/Docker và 1.116 test backend, còn một smoke test cũ chưa cập nhật danh sách service sau khi thêm worker. Đã cập nhật contract test cho service `reminders`, gồm quyền non-root, dependency, healthcheck, không mở cổng và chỉ nhận biến môi trường cần thiết. Đang kiểm chứng lại; chưa tuyên bố CI đạt trước khi có kết quả lượt mới.
+**Phase 15A đã hoàn thành trong phạm vi contract.** Mã ứng dụng được đẩy tại `0eb84c8`, contract test được cập nhật tại `b4042ed`; [CI nghiệm thu đúng commit `b4042ed`](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47652873656) đạt cả backend/frontend/Docker. Hồi quy local, bộ test cuối, năm lượt cạnh tranh và đối chiếu dữ liệu bản chính đều đạt. Bản chính cổng 3000 và demo cổng 13079 đã chạy healthy; giữ nguyên `.env`, tài khoản, mật khẩu và dữ liệu cũ.
+
+[CI lượt đầu](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47649243069) phát hiện smoke test chưa cập nhật danh sách service. Đã sửa và kiểm tra worker chạy non-root, dependency/healthcheck đúng, không mở cổng và chỉ nhận biến môi trường cần thiết; 15 kiểm tra liên quan đạt local trước khi CI nghiệm thu lại thành công. Không có thay đổi logic ứng dụng trong bản sửa test này.
 
 Phần này triển khai cho Docker Compose. Kubernetes scheduler, email/push ngoài hệ thống và benchmark tải doanh nghiệp chưa thuộc phạm vi. Demo dùng bộ dữ liệu quy trình Phase 12 để kiểm tra nhắc hạn trên tiến trình có thật trong hệ thống; không giả giờ hoặc thay dữ liệu tại cổng 3000 để ép có tin.
 

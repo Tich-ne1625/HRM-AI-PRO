@@ -8,7 +8,7 @@ Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema `20261206_0014`. Phas
 
 | Phần | Kết quả dùng được | Điều kiện và giới hạn |
 | --- | --- | --- |
-| **15A — Nhắc hạn tự động** | Worker riêng tạo thông báo bền vững khi người nhận offline; chống trùng, đúng scope, heartbeat, retry | Được người dùng chọn triển khai trước; đang kiểm chứng trong lượt này |
+| **15A — Nhắc hạn tự động** | Worker riêng tạo thông báo bền vững khi người nhận offline; chống trùng, đúng scope, heartbeat, retry | Đã triển khai và nghiệm thu A0–A5; xem [báo cáo](../../phase-15-report.vi.md) |
 | **15B — Đề nghị thay đổi có hiệu lực** | Bắt đầu với đổi hạn công việc có lý do, hạn gốc và phê duyệt; đặc tả riêng thay mục tiêu/trọng số/cách đo | Chưa code; cần chốt cách ghép kết quả trước/sau thay mục tiêu, người duyệt và xác nhận của nhân viên trước migration |
 | **15C — Bàn giao quản lý** | Người bàn giao/nhận, thời điểm hiệu lực, danh sách việc chờ và lịch sử quyền | Chưa code; không mở quyền hội thoại AI/preparation riêng hoặc sửa tác giả lịch sử; cần duyệt chính sách quyền lịch sử |
 | **15D — Thử vận hành thực tế** | Kịch bản 60 người, tình huống nghỉ phép/khóa tài khoản, đo hiệu năng và phiên thử người dùng | Chưa tuyên bố pilot; dùng dữ liệu hư cấu và báo số đo thật, không suy ra hiệu quả doanh nghiệp từ test |
@@ -41,4 +41,6 @@ Không sửa ngầm target/policy đang ACTIVE, đổi quản lý bằng thao t�
 
 ## 4. Bàn giao và bước tiếp
 
-Chỉ gọi **15A hoàn thành** sau khi có báo cáo kiểm chứng. Toàn Phase 15 vẫn chưa hoàn thành khi 15B–15D chưa triển khai. Sau đó trình bày contract thay đổi hạn/mục tiêu và bàn giao quản lý để người dùng xem trước; không dùng lựa chọn ưu tiên 15A làm phê duyệt mọi chính sách ở các phần còn lại.
+**15A đã hoàn thành A0–A5:** 32 test riêng, 522 hồi quy local, năm lượt cạnh tranh, browser bốn role, phục hồi backup và đối chiếu dữ liệu đều đạt. [CI nghiệm thu tại `b4042ed`](https://github.com/Tich-ne1625/HRM-AI-PRO/actions/runs/47652873656) đạt 1.117 test backend cùng quality/frontend/Docker; bản chính và demo đã healthy. Chi tiết và giới hạn ở [báo cáo](../../phase-15-report.vi.md).
+
+Toàn Phase 15 vẫn chưa hoàn thành khi 15B–15D chưa triển khai. Bước tiếp theo là trình bày contract thay đổi hạn/mục tiêu và bàn giao quản lý để người dùng xem trước; không dùng lựa chọn ưu tiên 15A làm phê duyệt mọi chính sách ở các phần còn lại.
