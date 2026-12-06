@@ -45,6 +45,7 @@ from app.modules.users.models import User, UserRole
 from app.modules.work_management.models import (
     EvidenceSubmission,
     PlanRevision,
+    WorkDeadlineRequest,
     WorkEvent,
     WorkGoal,
     WorkItem,
@@ -104,6 +105,7 @@ __all__ = [
     "SystemConfig",
     "User",
     "UserRole",
+    "WorkDeadlineRequest",
     "WorkEvent",
     "WorkGoal",
     "WorkItem",

@@ -120,6 +120,17 @@ class WorkCreate(Command):
     due_at: AwareDatetime
 
 
+class DeadlineRequestInput(Command):
+    proposed_due_at: AwareDatetime
+    reason: Text
+
+
+class DeadlineDecisionInput(Command):
+    request_id: UUID
+    action: Literal["approve", "reject", "withdraw"]
+    reason: Text
+
+
 class WorkAction(Command):
     action: Literal[
         "publish",

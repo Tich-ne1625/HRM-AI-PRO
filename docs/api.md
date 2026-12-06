@@ -384,3 +384,15 @@ Authenticated `/api/v1/collaboration` endpoints:
 | GET | `/messages/{id}` | Resolve notification deep link, sender/recipient only |
 
 All writes require same-origin and family-bound CSRF; all content is plain text. Client UUID replay returns existing matching content without duplicate notices; changed content under that UUID is a 409. Feed, comments and chat send share commit-only notification signaling. The SSE endpoint remains `/api/v1/notifications/events`; no second subscription is created for chat. HR/ADMIN have no bypass for other people's private messages. See [Vietnamese usage and permissions](bang-tin-va-chat.vi.md).
+
+## Phase 15B1 — work deadline extensions
+
+Authenticated `/api/v1/work-management/items/{id}` endpoints reuse the work owner/current direct manager scope; HR/ADMIN and unrelated staff receive 404.
+
+| Method/suffix | Behavior |
+| --- | --- |
+| GET `/deadline-requests?page=1` | 20/page history, original/effective deadlines, work version, request capability and per-request actions |
+| POST `/deadline-requests` | Owner submits `{client_request_id,expected_version,proposed_due_at,reason}`; no immediate deadline change |
+| POST `/deadline-decisions` | `{client_request_id,expected_version,request_id,action,reason}`; action approve/reject by assigned current manager, withdraw by requester |
+
+Writes require exact Origin/session-bound CSRF and strict version/replay checks. Matching replay creates no duplicate event or notification; changed payload under an existing request key returns 409. Only active CONTINUOUS, approved/acknowledged plans, operational owner/reviewer pairs and unfinished work before input cutoff are eligible. Extensions must remain future when approved, follow the effective deadline and fall within the cycle's local calendar dates. Pending requests do not suspend work. Approval updates only work due_at/version; request, decision, event, audit and notification commit together. See [full rules](phase-15b-deadline-contract.vi.md) and [usage](phase-15b-huong-dan.vi.md).

@@ -174,6 +174,10 @@ def present(row: Notification, user: User, subject: str = "", cycle: str = "") -
             "work.return": "Công việc cần bổ sung bằng chứng",
             "work.accept": "Công việc đã được nghiệm thu",
             "work.block": "Nhân viên cần hỗ trợ gỡ vướng",
+            "work.deadline_request": "Có đề nghị gia hạn công việc chờ bạn duyệt",
+            "work.deadline_approve": "Đề nghị gia hạn đã được duyệt",
+            "work.deadline_reject": "Đề nghị gia hạn chưa được chấp nhận",
+            "work.deadline_withdraw": "Đề nghị gia hạn đã được rút",
         }
         target = f"item={row.work_item_id}" if row.work_item_id else f"plan={row.work_plan_id}"
         return NotificationView(

@@ -10,7 +10,9 @@ Hệ thống quản lý hiệu suất nhân viên: hồ sơ, KPI, phản hồi 3
 
 ## Chạy và xem ngay
 
-**Phase 15A — nhắc hạn tự động:** worker riêng nhắc đúng người đang giữ bước qua sidebar **Thông báo**, kể cả lúc người nhận không mở web. Có chống gửi trùng, giới hạn batch và tự thử lại khi bận/lỗi; không tự chấm điểm hoặc đổi trạng thái công việc. Xem [cách dùng và demo cổng 13079](docs/phase-15-huong-dan.vi.md), [báo cáo kiểm chứng](docs/phase-15-report.vi.md), [quy tắc nhắc hạn](docs/phase-15-reminders-contract.vi.md) và [kế hoạch Phase 15](docs/superpowers/plans/2026-12-06-phase-15-operational-workflows.md). Schema giữ `20261206_0014`. Các phần thay đổi mục tiêu/hạn và bàn giao quản lý vẫn thuộc kế hoạch tiếp theo.
+**Phase 15B1 — gia hạn có phê duyệt:** nhân viên đề nghị → quản lý trực tiếp duyệt/từ chối; hạn gốc và lịch sử được giữ, hạn mới chỉ áp dụng sau phê duyệt. Dùng khung **Thời hạn & đề nghị gia hạn** ngay trong chi tiết công việc và sidebar thông báo có sẵn. Xem [hướng dẫn và demo cổng 13089](docs/phase-15b-huong-dan.vi.md), [báo cáo kiểm chứng](docs/phase-15b-report.vi.md) và [quy tắc](docs/phase-15b-deadline-contract.vi.md). Migration mới là `20261206_0015`; thay mục tiêu/cách đo và bàn giao quản lý vẫn chưa triển khai.
+
+**Phase 15A — nhắc hạn tự động:** worker riêng nhắc đúng người đang giữ bước qua sidebar **Thông báo**, kể cả lúc người nhận không mở web. Có chống gửi trùng, giới hạn batch và tự thử lại khi bận/lỗi; không tự chấm điểm hoặc đổi trạng thái công việc. Xem [cách dùng và demo cổng 13079](docs/phase-15-huong-dan.vi.md), [báo cáo kiểm chứng](docs/phase-15-report.vi.md), [quy tắc nhắc hạn](docs/phase-15-reminders-contract.vi.md) và [kế hoạch Phase 15](docs/superpowers/plans/2026-12-06-phase-15-operational-workflows.md). Mốc 15A dùng schema `20261206_0014`; gia hạn có phê duyệt bổ sung ở 15B1 phía trên.
 
 Phase 11 đã có [báo cáo nghiệm thu local](docs/phase-11-report.vi.md). Demo quy trình mới dùng `http://localhost:13039` theo [hướng dẫn riêng](docs/phase-11-huong-dan.vi.md); dữ liệu đang dùng ở cổng 3000 được giữ nguyên.
 

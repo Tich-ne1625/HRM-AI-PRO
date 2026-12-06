@@ -7,13 +7,54 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db_session
 from app.core.policies import AuthContext, get_auth_context
 from app.modules.auth.router import require_csrf, require_same_origin
-from app.modules.work_management.schemas import PlanAction, PlanDraft, WorkAction, WorkCreate
+from app.modules.work_management.deadlines import DeadlineService
+from app.modules.work_management.schemas import (
+    DeadlineDecisionInput,
+    DeadlineRequestInput,
+    PlanAction,
+    PlanDraft,
+    WorkAction,
+    WorkCreate,
+)
 from app.modules.work_management.service import WorkService
 
 router = APIRouter(prefix="/api/v1/work-management", tags=["work-management"])
 Actor = Annotated[AuthContext, Depends(get_auth_context)]
 Database = Annotated[Session, Depends(get_db_session)]
 Page = Annotated[int, Query(ge=1, le=10000)]
+
+
+@router.get("/items/{identifier}/deadline-requests")
+def deadline_requests(
+    identifier: UUID, context: Actor, session: Database, page: Page = 1
+) -> dict[str, Any]:
+    return DeadlineService(session).list_requests(context.user, identifier, page)
+
+
+@router.post("/items/{identifier}/deadline-requests", dependencies=[Depends(require_same_origin)])
+def request_deadline(
+    identifier: UUID,
+    data: DeadlineRequestInput,
+    context: Actor,
+    session: Database,
+    request: Request,
+) -> dict[str, Any]:
+    return DeadlineService(session).request(
+        context, lambda row: require_csrf(request, row), identifier, data, request.state.request_id
+    )
+
+
+@router.post("/items/{identifier}/deadline-decisions", dependencies=[Depends(require_same_origin)])
+def decide_deadline(
+    identifier: UUID,
+    data: DeadlineDecisionInput,
+    context: Actor,
+    session: Database,
+    request: Request,
+) -> dict[str, Any]:
+    return DeadlineService(session).decide(
+        context, lambda row: require_csrf(request, row), identifier, data, request.state.request_id
+    )
 
 
 @router.get("/participants")

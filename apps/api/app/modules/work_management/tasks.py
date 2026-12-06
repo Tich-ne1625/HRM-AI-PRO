@@ -1,10 +1,13 @@
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from datetime import UTC, datetime
 
+from sqlalchemy import DateTime, cast, select
+from sqlalchemy.orm import Session, aliased
+
+from app.modules.employees.models import Employee
 from app.modules.notifications.schemas import WorkItem as Task
 from app.modules.review_cycles.models import CycleParticipant, ReviewCycle
 from app.modules.users.models import User, UserRole
-from app.modules.work_management.models import WorkItem, WorkPlan
+from app.modules.work_management.models import WorkDeadlineRequest, WorkItem, WorkPlan
 from app.modules.work_management.repository import participant_query
 
 
@@ -80,4 +83,47 @@ def pending_tasks(session: Session, user: User) -> tuple[list[Task], bool]:
                 waiting=manager_step == (owner == user.id),
             )
         )
-    return items, truncated or len(rows) > 20
+    owner_account = aliased(User)
+    manager_employee, manager_account = aliased(Employee), aliased(User)
+    deadline_rows = session.execute(
+        select(WorkDeadlineRequest, WorkItem.title, base.c.display_name)
+        .join(WorkItem, WorkDeadlineRequest.work_item_id == WorkItem.id)
+        .join(WorkPlan, WorkItem.plan_id == WorkPlan.id)
+        .join(base, WorkPlan.participant_id == base.c.id)
+        .join(ReviewCycle, base.c.cycle_id == ReviewCycle.id)
+        .join(owner_account, owner_account.id == base.c.user_id)
+        .join(manager_employee, manager_employee.id == base.c.manager_id)
+        .join(manager_account, manager_account.id == manager_employee.user_id)
+        .where(
+            WorkDeadlineRequest.status == "PENDING",
+            WorkDeadlineRequest.reviewer_id == WorkItem.reviewer_id,
+            WorkDeadlineRequest.reviewer_id == manager_account.id,
+            WorkDeadlineRequest.requested_by == base.c.user_id,
+            WorkItem.status.in_(["TODO", "IN_PROGRESS", "CHANGES_REQUESTED"]),
+            ReviewCycle.status == "ACTIVE",
+            base.c.finalized_at.is_(None),
+            base.c.employment_status == "ACTIVE",
+            owner_account.is_active,
+            owner_account.role.in_(["EMPLOYEE", "MANAGER"]),
+            manager_employee.employment_status == "ACTIVE",
+            manager_account.is_active,
+            manager_account.role == "MANAGER",
+            WorkPlan.status == "APPROVED",
+            WorkPlan.acknowledged_revision == WorkPlan.revision,
+            datetime.now(UTC)
+            < cast(ReviewCycle.workflow_schedule["input_cutoff_at"].as_string(), DateTime(True)),
+        )
+        .order_by(WorkDeadlineRequest.requested_at, WorkDeadlineRequest.id)
+        .limit(21)
+    ).all()
+    for request, title, name in deadline_rows[:20]:
+        items.append(
+            Task(
+                id=f"deadline:{request.id}",
+                title="Xử lý đề nghị gia hạn công việc",
+                detail=f"{name} · {title}",
+                href=f"/work-management?item={request.work_item_id}",
+                waiting=user.id != request.reviewer_id,
+            )
+        )
+    return items, truncated or len(rows) > 20 or len(deadline_rows) > 20

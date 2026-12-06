@@ -9,6 +9,8 @@ export const statusLabel: Record<string, string> = {
   IN_PROGRESS: "Đang thực hiện", ACCEPTED: "Đã nghiệm thu", CANCELLED: "Đã hủy",
 };
 export const actionLabel: Record<string, string> = {
+  deadline_request: "Đề nghị gia hạn", deadline_approve: "Duyệt gia hạn",
+  deadline_reject: "Từ chối gia hạn", deadline_withdraw: "Rút đề nghị gia hạn",
   submit: "Gửi để duyệt", approve: "Duyệt kế hoạch", clarify: "Yêu cầu làm rõ",
   acknowledge: "Xác nhận đã nhận kế hoạch", comment: "Gửi trao đổi", publish: "Duyệt và giao việc",
   start: "Bắt đầu thực hiện", update: "Cập nhật tiến trình", block: "Báo vướng mắc",
@@ -43,6 +45,16 @@ export interface Work {
   submission_total?: number;
 }
 export interface WorkEvent { id: string; kind: string; body: string; actor: string; revision: number; created_at: string }
+export interface DeadlineRequest {
+  id: string; from_due_at: string; to_due_at: string; reason: string; requested_at: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+  decision_reason: string | null; resolved_at: string | null; actions: string[];
+  requester: string; reviewer: string; resolver: string | null;
+}
+export interface DeadlinePage extends Page<DeadlineRequest> {
+  original_due_at: string; effective_due_at: string; version: number;
+  can_request: boolean; actionable: boolean;
+}
 const base = "/api/v1/work-management";
 const params = (values: Record<string, string | number | undefined>) => new URLSearchParams(
   Object.entries(values).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
@@ -52,6 +64,7 @@ export const workApi = {
   plan: (id: string) => apiFetch<Plan>(`${base}/plans/${id}`),
   items: (page: number, status: string, blocked: string, plan?: string) => apiFetch<Page<Work>>(`${base}/items?${params({page, status, blocked, plan_id: plan})}`),
   item: (id: string, page = 1) => apiFetch<Work>(`${base}/items/${id}?page=${page}`),
+  deadlines: (id: string, page = 1) => apiFetch<DeadlinePage>(`${base}/items/${id}/deadline-requests?page=${page}`),
   history: (id: string, page: number, work?: string) => apiFetch<Page<WorkEvent>>(`${base}/plans/${id}/history?${params({page, work_id: work})}`),
   revisions: (id: string, page: number) => apiFetch<Page<{number: number; objective: string; created_at: string; goals: Omit<Goal, "id">[]}>>(`${base}/plans/${id}/revisions?page=${page}`),
   write: <T>(path: string, body: unknown) => apiFetch<T>(path.startsWith("/api/v1/") ? path : `${base}/${path}`, {method: "POST", body: JSON.stringify(body)}),

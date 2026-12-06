@@ -13,6 +13,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -135,6 +136,46 @@ class EvidenceSubmission(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class WorkDeadlineRequest(Base):
+    __tablename__ = "work_deadline_requests"
+    __table_args__ = (
+        UniqueConstraint("requested_by", "client_request_id", name="uq_deadline_request_client"),
+        UniqueConstraint("work_item_id", "base_version", name="uq_deadline_request_version"),
+        Index(
+            "uq_deadline_request_pending",
+            "work_item_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+        ),
+        CheckConstraint("base_version >= 1 AND to_due_at > from_due_at", name="ck_deadline_bounds"),
+        CheckConstraint(
+            "requested_by <> reviewer_id AND length(btrim(reason)) > 0",
+            name="ck_deadline_request_actor",
+        ),
+        CheckConstraint(
+            "(status = 'PENDING' AND resolved_by IS NULL AND resolved_at IS NULL "
+            "AND decision_reason IS NULL) OR (status IN ('APPROVED','REJECTED','WITHDRAWN') "
+            "AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL "
+            "AND decision_reason IS NOT NULL AND length(btrim(decision_reason)) > 0)",
+            name="ck_deadline_resolution",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    work_item_id: Mapped[UUID] = mapped_column(ForeignKey("work_items.id"))
+    client_request_id: Mapped[UUID]
+    base_version: Mapped[int]
+    requested_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    reviewer_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    from_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    to_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="PENDING", server_default="PENDING")
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    decision_reason: Mapped[str | None] = mapped_column(Text)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class WorkEvent(Base):
     __tablename__ = "work_events"
     __table_args__ = (
@@ -144,7 +185,8 @@ class WorkEvent(Base):
             "kind IN ('plan_saved','plan_submit','plan_approve','plan_clarify',"
             "'plan_acknowledge','plan_comment','created','publish','start','update',"
             "'block','unblock','submit','return','accept','cancel','reopen','comment',"
-            "'request_change')",
+            "'request_change','deadline_request','deadline_approve','deadline_reject',"
+            "'deadline_withdraw')",
             name="ck_work_events_kind",
         ),
         UniqueConstraint("actor_id", "client_request_id", name="uq_work_events_request"),

@@ -27,6 +27,10 @@ export function WorkError({error, reload}: {error: Error | null; reload?: () => 
     work_not_found: "Không tìm thấy nội dung trong phạm vi của bạn.",
     baseline_frozen: "Kế hoạch đã đóng băng khi kỳ bắt đầu. Hãy gửi đề nghị thay đổi.",
     invalid_work_deadline: "Hạn công việc phải ở tương lai và trong khoảng ngày của kỳ.",
+    invalid_extension_deadline: "Hạn đề nghị phải sau hạn hiện hành, còn ở tương lai và nằm trong kỳ.",
+    deadline_change_unavailable: "Cửa sổ gia hạn đã khóa hoặc đề nghị đã được xử lý. Hãy tải lại để xem trạng thái mới.",
+    deadline_request_pending: "Đã có một đề nghị chờ xử lý. Hãy xem hoặc rút đề nghị đó trước.",
+    deadline_source_changed: "Hạn hiện hành đã thay đổi. Hãy kiểm tra lại trước khi gửi.",
     duplicate_work_source: "Mã nguồn này đã có công việc. Chọn mã hồ sơ khác.",
     workflow_cutoff: "Đã qua hạn thực hiện bước này. Liên hệ HR để xử lý theo quy trình.",
     forbidden: "Bạn không còn quyền thực hiện bước này.",
@@ -142,11 +146,57 @@ function ItemContent({work, dirty, page, setPage}: {work: Work; dirty: DraftDirt
   const [editing, setEditing] = useState(false);
   const plan = useQuery({queryKey: ["work-management", "plan", work.plan_id], queryFn: () => workApi.plan(work.plan_id), enabled: editing && work.actions.includes("edit_proposal")});
   return <><p className="eyebrow">{work.employee_name} · {work.status === "SUBMITTED" ? "Chờ nghiệm thu" : statusLabel[work.status]}</p><h3>{work.title}</h3><p>Đang giữ bước: {work.next_actor}</p>{work.needs_hr && <p className="work-warning">Tài khoản quản lý cần HR kiểm tra. Quyền duyệt không tự chuyển cho người khác.</p>}{work.status === "ACCEPTED" && work.goal_id && user?.role === "EMPLOYEE" && <p><Link href={`/work-management?tab=measurements&work_source=${work.id}&plan_ref=${work.plan_id}`}>Lập số đo từ kết quả này</Link></p>}<CoachingButton anchor={{kind: "WORK", id: work.id}} /><DetailTabs active={active} change={setActive} />
-    <Panel index={0} active={active}><h4>Đầu ra được cam kết</h4><p className="work-prose">{work.acceptance}</p><p>Hạn: {date(work.due_at)}<br />Nguồn hồ sơ: {work.source_key}<br />{work.goal_id ? "Có gắn mục tiêu KPI" : "Công việc hỗ trợ · không đo KPI"}</p>{work.blocked && <p className="work-warning">Đang vướng: {work.blocked_reason}</p>}<p className="help-text">Muốn đổi hạn hoặc tiêu chuẩn sau khi giao? Gửi đề nghị trong tab Trao đổi; các thông tin đã cam kết được giữ nguyên.</p>{work.actions.some((a) => !["edit_proposal", "comment", "request_change"].includes(a)) && <button onClick={() => setActive(1)}>Thực hiện / cập nhật tiến trình</button>}{work.actions.includes("edit_proposal") && !editing && <button onClick={() => setEditing(true)}>Chỉnh sửa đề xuất</button>}{editing && <>{plan.isPending && <p>Đang tải mục tiêu…</p>}{plan.isError && <WorkError error={plan.error} />}{plan.data && <WorkForm plan={plan.data} initial={work} dirty={dirty} done={() => setEditing(false)} />}</>}</Panel>
+    <Panel index={0} active={active}><h4>Đầu ra được cam kết</h4><p className="work-prose">{work.acceptance}</p><p>Hạn: {date(work.due_at)}<br />Nguồn hồ sơ: {work.source_key}<br />{work.goal_id ? "Có gắn mục tiêu KPI" : "Công việc hỗ trợ · không đo KPI"}</p>{work.blocked && <p className="work-warning">Đang vướng: {work.blocked_reason}</p>}<DeadlinePanel key={work.id} work={work} dirty={dirty} />{work.actions.some((a) => !["edit_proposal", "comment", "request_change"].includes(a)) && <button onClick={() => setActive(1)}>Thực hiện / cập nhật tiến trình</button>}{work.actions.includes("edit_proposal") && !editing && <button onClick={() => setEditing(true)}>Chỉnh sửa đề xuất</button>}{editing && <>{plan.isPending && <p>Đang tải mục tiêu…</p>}{plan.isError && <WorkError error={plan.error} />}{plan.data && <WorkForm plan={plan.data} initial={work} dirty={dirty} done={() => setEditing(false)} />}</>}</Panel>
     <Panel index={1} active={active}><h3>Tiến trình & bằng chứng</h3><ActionForm kind="work" work={work} dirty={dirty} />{work.submissions?.map((s) => <article className="work-card" key={s.id}><h4>Lần nộp {s.number}</h4><small>{date(s.created_at)}</small><p className="work-prose">{s.body}</p>{s.url && <a href={s.url} rel="noreferrer noopener" target="_blank">Mở liên kết bằng chứng ↗</a>}</article>)}{!work.submissions?.length && <p>Chưa có bản nộp. Cập nhật tiến trình và nộp khi đã sẵn sàng.</p>}<Pagination page={page} total={work.submission_total ?? 0} pending={false} onPage={setPage} /></Panel>
     <Panel index={2} active={active}><p>Trao đổi này được chia sẻ giữa người thực hiện và quản lý. Đề nghị thay đổi được ghi lại, chưa tự sửa cam kết.</p><ActionForm kind="work" work={work} dirty={dirty} discussion /><History plan={work.plan_id} work={work.id} discussion /></Panel>
     <Panel index={3} active={active}><History plan={work.plan_id} work={work.id} /></Panel>
   </>;
+}
+
+function DeadlinePanel({work, dirty}: {work: Work; dirty: DraftDirty}) {
+  const [page, setPage] = useState(1);
+  const query = useQuery({queryKey: ["work-management", "deadlines", work.id, page], queryFn: () => workApi.deadlines(work.id, page)});
+  const [version, setVersion] = useState(work.version);
+  const [choice, setChoice] = useState("");
+  const [due, setDue] = useState("");
+  const [reason, setReason] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const mutation = useWorkCommand<{version: number}>((result) => {setVersion(result.version); setReason(""); setDue(""); setConfirm(false); dirty(false, "deadline");});
+  if (query.isPending) return <p role="status">Đang kiểm tra đề nghị gia hạn…</p>;
+  if (query.isError) return <WorkError error={query.error} reload={() => {void query.refetch();}} />;
+  const data = query.data;
+  const pending = data.items.find((row) => row.status === "PENDING");
+  const options = data.can_request ? ["request"] : pending?.actions ?? [];
+  const action = options.includes(choice) ? choice : options[0] ?? "";
+  const label: Record<string, string> = {request: "Đề nghị gia hạn", approve: "Duyệt đúng hạn đề nghị", reject: "Từ chối gia hạn", withdraw: "Rút đề nghị"};
+  const stale = data.version !== version || work.version !== data.version;
+  const proposed = action === "request" ? due ? new Date(due).toISOString() : "" : pending?.to_due_at ?? "";
+  const send = () => mutation.mutate({path: `items/${work.id}/${action === "request" ? "deadline-requests" : "deadline-decisions"}`, body: {
+    expected_version: version, reason, ...(action === "request" ? {proposed_due_at: proposed} : {request_id: pending?.id, action}),
+  }});
+  return <details className="work-card deadline-panel" open={!!pending || mutation.isSuccess}>
+    <summary>Thời hạn & đề nghị gia hạn{pending ? " · có đề nghị chờ xử lý" : ""}</summary>
+    <p>Hạn gốc: {date(data.original_due_at)}<br />Hạn hiệu lực: {date(data.effective_due_at)}</p>
+    <p className="help-text">Trong lúc chờ, công việc vẫn theo hạn hiệu lực. Gia hạn không xóa lịch sử trễ hạn và không tự đổi điểm KPI.</p>
+    {data.items.map((row) => <article className="work-card" key={row.id}>
+      <h4>{{PENDING: "Chờ quyết định", APPROVED: "Đã duyệt gia hạn", REJECTED: "Đã từ chối", WITHDRAWN: "Đã rút đề nghị"}[row.status]}</h4>
+      <p>{date(row.from_due_at)} → {date(row.to_due_at)}</p><p className="work-prose">{row.reason}</p>
+      <p className="work-prose">Người đề nghị: {row.requester ?? "Người thực hiện"}<br />Người duyệt: {row.reviewer ?? "Quản lý trực tiếp"}{row.resolver ? <><br />Đã xử lý bởi: {row.resolver}</> : null}</p>
+      <small>Gửi lúc {date(row.requested_at)}{new Date(row.requested_at) > new Date(row.from_due_at) ? " · gửi sau hạn trước đó" : ""}</small>
+      {row.decision_reason && <p className="work-prose">Quyết định: {row.decision_reason}{row.resolved_at ? ` · ${date(row.resolved_at)}` : ""}</p>}
+      {row.status === "PENDING" && !data.actionable && <p className="help-text">Hiện không thể xử lý do trạng thái công việc, thời hạn hoặc quyền đã thay đổi. Hạn đề nghị chưa có hiệu lực.</p>}
+    </article>)}
+    <Pagination page={page} total={data.total} pending={query.isFetching} onPage={setPage} />
+    {!!action && <form className="work-form" onChange={() => {dirty(true, "deadline"); setConfirm(false);}} onSubmit={(event) => {event.preventDefault(); setConfirm(true);}}>
+      <label>Thao tác gia hạn<select disabled={mutation.isPending} value={action} onChange={(event) => setChoice(event.target.value)}>{options.map((option) => <option key={option} value={option}>{label[option]}</option>)}</select></label>
+      {action === "request" && <label>Hạn đề nghị (giờ trên máy của bạn)<input type="datetime-local" required disabled={mutation.isPending} value={due} onChange={(event) => setDue(event.target.value)} /></label>}
+      <label>Lý do / nội dung quyết định<textarea required rows={3} maxLength={6000} disabled={mutation.isPending} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+      {stale && <p role="status">Có cập nhật mới. Xem lại lịch sử rồi <button type="button" onClick={() => {setVersion(data.version); setConfirm(false);}}>dùng phiên bản hiện hành</button>.</p>}
+      {confirm ? <div className="confirmation"><p>{label[action]}: {date(data.effective_due_at)} → {proposed ? date(proposed) : "chưa chọn hạn"}. {action === "approve" ? "Hạn mới chỉ có hiệu lực sau khi xác nhận." : "Hạn hiện hành được giữ cho đến khi quản lý duyệt."}</p><p className="work-prose">{reason}</p><button type="button" disabled={stale || mutation.isPending} onClick={send}>Xác nhận {(label[action] ?? action).toLowerCase()}</button><button type="button" className="secondary" onClick={() => setConfirm(false)}>Xem lại</button></div> : <button disabled={stale || mutation.isPending}>Xem lại đề nghị / quyết định</button>}
+      {mutation.isError && <WorkError error={mutation.error} />}
+      {mutation.isSuccess && <p role="status">Đã lưu. Hạn hiệu lực và lịch sử đã được cập nhật.</p>}
+    </form>}
+  </details>;
 }
 
 function ActionForm({kind, work, plan, dirty, discussion = false}: {kind: "plan" | "work"; work?: Work; plan?: Plan; dirty: DraftDirty; discussion?: boolean}) {
