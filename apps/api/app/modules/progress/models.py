@@ -100,6 +100,7 @@ class MeasurementRevision(Base):
     __tablename__ = "measurement_revisions"
     __table_args__ = (
         UniqueConstraint("measurement_id", "number", name="uq_measurement_revisions_number"),
+        UniqueConstraint("id", "measurement_id", name="uq_measurement_revisions_identity"),
         CheckConstraint("number >= 1", name="ck_measurement_revisions_number"),
         CheckConstraint("kind IN ('VALUE','VOID')", name="ck_measurement_revisions_kind"),
     )

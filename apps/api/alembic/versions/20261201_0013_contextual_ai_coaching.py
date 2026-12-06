@@ -5,16 +5,17 @@ Revises: 20261125_0012
 Create Date: 2026-12-01 14:08:30.118477
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 revision: str = "20261201_0013"
-down_revision: Union[str, Sequence[str], None] = "20261125_0012"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "20261125_0012"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -53,7 +54,13 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "(audience='HR_COORDINATION_PRIVATE' AND anchor_kind='CYCLE' AND plan_id IS NULL AND work_id IS NULL AND checkin_id IS NULL) OR (audience IN ('EMPLOYEE_PRIVATE','MANAGER_PRIVATE') AND plan_id IS NOT NULL AND ((anchor_kind='PLAN' AND work_id IS NULL AND checkin_id IS NULL) OR (anchor_kind='WORK' AND work_id IS NOT NULL AND checkin_id IS NULL) OR (anchor_kind='CHECKIN' AND work_id IS NULL AND checkin_id IS NOT NULL)))",
+            "(audience='HR_COORDINATION_PRIVATE' AND anchor_kind='CYCLE' AND "
+            "plan_id IS NULL AND work_id IS NULL AND checkin_id IS NULL) OR "
+            "(audience IN ('EMPLOYEE_PRIVATE','MANAGER_PRIVATE') AND plan_id IS NOT"
+            " NULL AND ((anchor_kind='PLAN' AND work_id IS NULL AND checkin_id IS "
+            "NULL) OR (anchor_kind='WORK' AND work_id IS NOT NULL AND checkin_id IS"
+            " NULL) OR (anchor_kind='CHECKIN' AND work_id IS NULL AND checkin_id IS"
+            " NOT NULL)))",
             name="ck_coaching_threads_scope",
         ),
         sa.CheckConstraint("version >= 1", name="ck_coaching_threads_version"),
@@ -118,7 +125,11 @@ def upgrade() -> None:
             "output", postgresql.JSONB(none_as_null=True, astext_type=sa.Text()), nullable=True
         ),
         sa.CheckConstraint(
-            "(status='RUNNING' AND output IS NULL AND error_code IS NULL AND completed_at IS NULL) OR (status='SUCCEEDED' AND output IS NOT NULL AND jsonb_typeof(output)='object' AND error_code IS NULL AND completed_at IS NOT NULL) OR (status='FAILED' AND output IS NULL AND error_code IS NOT NULL AND completed_at IS NOT NULL)",
+            "(status='RUNNING' AND output IS NULL AND error_code IS NULL AND "
+            "completed_at IS NULL) OR (status='SUCCEEDED' AND output IS NOT NULL "
+            "AND jsonb_typeof(output)='object' AND error_code IS NULL AND "
+            "completed_at IS NOT NULL) OR (status='FAILED' AND output IS NULL AND "
+            "error_code IS NOT NULL AND completed_at IS NOT NULL)",
             name="ck_coaching_turns_result",
         ),
         sa.CheckConstraint(
@@ -196,7 +207,8 @@ def upgrade() -> None:
             name="ck_coaching_handoffs_kind",
         ),
         sa.CheckConstraint(
-            "(confirmed_at IS NULL AND result IS NULL) OR (confirmed_at IS NOT NULL AND result IS NOT NULL)",
+            "(confirmed_at IS NULL AND result IS NULL) OR (confirmed_at IS NOT NULL"
+            " AND result IS NOT NULL)",
             name="ck_coaching_handoffs_result",
         ),
         sa.ForeignKeyConstraint(
@@ -244,14 +256,19 @@ def upgrade() -> None:
         IF OLD.status <> 'RUNNING' OR NEW.status NOT IN ('SUCCEEDED','FAILED')
            OR (to_jsonb(NEW) - ARRAY['status','actual_model','completed_at','error_code','output'])
            IS DISTINCT FROM
-              (to_jsonb(OLD) - ARRAY['status','actual_model','completed_at','error_code','output']) THEN
+              (to_jsonb(OLD) -
+                ARRAY['status','actual_model','completed_at','error_code','output']) THEN
           RAISE EXCEPTION 'Coaching turn is immutable' USING ERRCODE='23514';
         END IF;
       ELSIF TG_TABLE_NAME = 'coaching_handoffs' THEN
         IF OLD.confirmed_at IS NOT NULL OR NEW.confirmed_at IS NULL
-           OR (to_jsonb(NEW) - ARRAY['confirm_request_id','confirmed_at','result','work_id','preparation_id','event_id'])
+           OR (to_jsonb(NEW) -
+             ARRAY['confirm_request_id','confirmed_at','result','work_id',
+               'preparation_id','event_id'])
            IS DISTINCT FROM
-              (to_jsonb(OLD) - ARRAY['confirm_request_id','confirmed_at','result','work_id','preparation_id','event_id']) THEN
+              (to_jsonb(OLD) -
+                ARRAY['confirm_request_id','confirmed_at','result','work_id',
+                  'preparation_id','event_id']) THEN
           RAISE EXCEPTION 'Coaching preview is immutable' USING ERRCODE='23514';
         END IF;
       END IF;

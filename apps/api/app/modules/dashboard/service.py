@@ -110,6 +110,9 @@ class DashboardService:
 
             result.continuous = overview(self.session, user, selected)
             result.participants = result.continuous["participants"]
+            from app.modules.review_settlement.metrics import metrics as settlement_metrics
+
+            result.settlement = settlement_metrics(self.session, user, selected)
             return result
         finalized = and_(
             PerformanceReview.finalized_at.is_not(None),

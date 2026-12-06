@@ -1,5 +1,15 @@
 # Deployment and operations
 
+## Phase 14 — evidence-based settlement
+
+Schema head is `20261206_0014`, parent `20261201_0013`. Keep the existing PostgreSQL volume, accounts, passwords and `.env`; no main seed, cycle conversion or new AI setting is required. Build API/web, back up PostgreSQL, actually restore the dump into an isolated database, migrate, start the new application and compare the original rows/columns. `scripts/phase14_preserve.py before|restore|after` records only fingerprints/counts locally and never prints credentials or evidence bodies; its restore stage requires the task-owned disposable test container. The script is a local acceptance helper, not a generic production backup policy.
+
+The separate acceptance stack uses **explicit project** `insighthr-phase14-acceptance`, `infrastructure/docker/phase14-test.compose.yml`, and `--env-file infrastructure/docker/phase14.env.example`. Web/API ports are 13069/18069, bound to loopback; PostgreSQL uses tmpfs and an explicitly disposable `settlement_demo_test` database. It auto-seeds fictional data through real domain services. Its mounted `scripts/phase14_acceptance_app.py` advances business time through the response period only after a guarded test controller call. Authentication still uses real time. Gemini is disabled; no test controller or clock switch is packaged in the production image. Restarting the API retains the simulated stage; recreating the test PostgreSQL container loses this disposable data. See the [role walkthrough](phase-14-huong-dan.vi.md).
+
+Retain the actual pre-update image IDs before retagging `local`. A plain Phase 13 API image does not recognize migration head 0014 and its writers do not enforce the new cutoff rules. The optional `infrastructure/docker/phase14-rollback.Dockerfile` therefore builds a temporary fallback from `insighthr-api:phase13-before-phase14`, adding the new migration files and an ASGI boundary that blocks business writes with `503 maintenance_read_only`. Existing authentication and reads remain available. Pair it with the retained Phase 13 web image while preparing a forward fix. Keep schema 0014 and its evidence. Do not downgrade once new publications/cases exist; that would discard new history. Actual release/restore/fallback checks belong in the Phase 14 report.
+
+Ordinary subsequent updates still use `docker compose --env-file .env up -d --build --wait`; never use `down -v` to update code. Numeric settlement is independent of Gemini; offline scoring acceptance does not verify live AI connectivity or advice quality.
+
 ## Phase 13 — contextual coaching
 
 Head `20261201_0013` adds coaching storage after Phase 12. Back up PostgreSQL, retain the existing volume and run migrations before the new API. No main seed, cycle conversion, password change or `.env` rewrite is needed. The configured `GEMINI_*` settings are shared with the existing report adapter; optional `COACHING_MAX_RUNNING`, `COACHING_REQUESTS_PER_10_MINUTES`, `COACHING_REQUESTS_PER_DAY` default to 4/5/50. The production application has no fake-provider switch.

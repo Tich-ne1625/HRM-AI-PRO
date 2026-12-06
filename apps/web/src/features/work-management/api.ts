@@ -54,5 +54,5 @@ export const workApi = {
   item: (id: string, page = 1) => apiFetch<Work>(`${base}/items/${id}?page=${page}`),
   history: (id: string, page: number, work?: string) => apiFetch<Page<WorkEvent>>(`${base}/plans/${id}/history?${params({page, work_id: work})}`),
   revisions: (id: string, page: number) => apiFetch<Page<{number: number; objective: string; created_at: string; goals: Omit<Goal, "id">[]}>>(`${base}/plans/${id}/revisions?page=${page}`),
-  write: <T>(path: string, body: unknown) => apiFetch<T>(`${base}/${path}`, {method: "POST", body: JSON.stringify(body)}),
+  write: <T>(path: string, body: unknown) => apiFetch<T>(path.startsWith("/api/v1/") ? path : `${base}/${path}`, {method: "POST", body: JSON.stringify(body)}),
 };

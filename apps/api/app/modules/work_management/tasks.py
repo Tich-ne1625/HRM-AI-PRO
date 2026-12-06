@@ -49,7 +49,11 @@ def pending_tasks(session: Session, user: User) -> tuple[list[Task], bool]:
         .join(base, WorkPlan.participant_id == base.c.id)
         .join(CycleParticipant, WorkPlan.participant_id == CycleParticipant.id)
         .join(ReviewCycle, CycleParticipant.cycle_id == ReviewCycle.id)
-        .where(ReviewCycle.status == "ACTIVE", WorkItem.status.notin_(["ACCEPTED", "CANCELLED"]))
+        .where(
+            ReviewCycle.status == "ACTIVE",
+            CycleParticipant.finalized_at.is_(None),
+            WorkItem.status.notin_(["ACCEPTED", "CANCELLED"]),
+        )
         .order_by(WorkItem.due_at, WorkItem.id)
         .limit(21)
     )

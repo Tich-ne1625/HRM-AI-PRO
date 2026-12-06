@@ -12,7 +12,7 @@ export function ReviewAccess({ children }: { children: ReactNode }) {
   return user && ["HR", "MANAGER", "EMPLOYEE"].includes(user.role) ? children : <p role="alert">Bạn không có quyền truy cập đánh giá nhân sự.</p>;
 }
 const errors: Record<string, string> = {
-  managed_by_workflow: "Kỳ này theo dõi kế hoạch và công việc. Chưa mở tính điểm; hãy vào Công việc & mục tiêu.",
+  managed_by_workflow: "Kỳ này theo dõi kế hoạch và công việc. Mở hồ sơ Kết quả & giải trình để đối soát cuối kỳ.",
   plan_schedule_frozen: "Lịch kỳ đã được dùng để lập kế hoạch cá nhân. Chưa hỗ trợ đổi lịch sau bước này; các kế hoạch và xác nhận được giữ nguyên.",
   participant_has_work_plan: "Nhân viên đã có kế hoạch, cần giữ lại hồ sơ để bảo toàn lịch sử.",
   stale_version: "Dữ liệu đã được người khác thay đổi. Thông tin đang nhập được giữ lại; hãy tải bản mới rồi kiểm tra trước khi lưu lại.",

@@ -38,6 +38,7 @@ class AdminDashboard(BaseModel):
 
 
 class Dashboard(BaseModel):
+    settlement: dict[str, int | str | None] | None = None
     continuous: dict[str, int] | None = None
     role: str
     pending_feedback: int

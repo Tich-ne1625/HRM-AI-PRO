@@ -39,7 +39,7 @@ from app.modules.work_management.models import (
     WorkItem,
     WorkPlan,
 )
-from app.modules.work_management.repository import WorkRepository
+from app.modules.work_management.repository import WorkRepository, ensure_unfinalized
 from app.modules.work_management.schemas import Command
 from app.modules.work_management.service import WorkService
 
@@ -55,6 +55,7 @@ class ProgressService:
         self.repo = WorkRepository(session)
         self._revisions: dict[tuple[UUID, int], MeasurementRevision] = {}
         self._rules: dict[UUID, MetricRule] = {}
+        self._settlement_windows: dict[UUID, dict[UUID, tuple[bool, bool]]] = {}
 
     def load(
         self, user: User, identifier: UUID, *, lock: bool = False
@@ -84,6 +85,19 @@ class ProgressService:
         key = "verification_due_at" if verification else "input_cutoff_at"
         if datetime.now(UTC) > datetime.fromisoformat(str(cycle.workflow_schedule[key])):
             fail("workflow_cutoff", "The deadline for this step has passed")
+
+    def measurement_deadline(
+        self, cycle: ReviewCycle, row: Measurement | None, *, verification: bool = False
+    ) -> None:
+        from app.modules.review_settlement.guards import measurement_window
+
+        assert cycle.workflow_schedule
+        key = "verification_due_at" if verification else "input_cutoff_at"
+        if datetime.now(UTC) <= datetime.fromisoformat(str(cycle.workflow_schedule[key])):
+            return
+        if row is not None and measurement_window(self.session, row, verification=verification):
+            return
+        self.deadline(cycle, verification=verification)
 
     def owner(self, actor: User, employee: Employee) -> None:
         if employee.user_id != actor.id:
@@ -118,6 +132,7 @@ class ProgressService:
         notify: bool = True,
         private: bool = False,
     ) -> None:
+        ensure_unfinalized(self.session, plan)
         self.session.flush()
         entity = measurement or action or checkin
         values = dict(payload or {})
@@ -307,6 +322,7 @@ class ProgressService:
         rule = self._rules.get(row.rule_id) or self.session.get(MetricRule, row.rule_id)
         assert rule is not None
         operational = self.repo.operational(employee) and cycle.status == CycleStatus.ACTIVE
+        can_input = can_verify = False
         actions = []
         if operational:
             assert cycle.workflow_schedule is not None
@@ -316,6 +332,15 @@ class ProgressService:
             can_verify = datetime.now(UTC) <= datetime.fromisoformat(
                 str(cycle.workflow_schedule["verification_due_at"])
             )
+            if not can_input or not can_verify:
+                from app.modules.review_settlement.guards import measurement_windows
+
+                if row.plan_id not in self._settlement_windows:
+                    self._settlement_windows[row.plan_id] = measurement_windows(
+                        self.session, row.plan_id
+                    )
+                window = self._settlement_windows[row.plan_id].get(row.id, (False, False))
+                can_input, can_verify = can_input or window[0], can_verify or window[1]
             if can_input and actor.id == employee.user_id and row.status != "SUBMITTED":
                 actions.append("draft")
             if can_input and actor.id == employee.user_id and row.status == "DRAFT":
@@ -336,8 +361,7 @@ class ProgressService:
             "occurred_at": row.occurred_at,
             "milestone": row.milestone,
             "suspended": row.suspended,
-            "input_closed": datetime.now(UTC)
-            > datetime.fromisoformat(str(cycle.workflow_schedule["input_cutoff_at"])),  # type: ignore[index]
+            "input_closed": not can_input,
             "next_actor": "Nhân viên bổ sung công việc và nộp lại số"
             if row.suspended
             else "Quản lý xác minh"
@@ -381,7 +405,7 @@ class ProgressService:
                 return self.view(
                     self._row(UUID(str(replay.payload["target_id"]))), actor, employee, cycle
                 )
-            self.deadline(cycle)
+            self.measurement_deadline(cycle, self._row(identifier) if identifier else None)
             rule = self.rule(goal, plan)
             try:
                 key = canonical_source(data.source_key)
@@ -518,7 +542,7 @@ class ProgressService:
             if self.receipt(actor, data, identifier, kind):
                 return self.view(row, actor, employee, cycle)
             require_version(row.version, data.expected_version)
-            self.deadline(cycle, verification=data.action != "submit")
+            self.measurement_deadline(cycle, row, verification=data.action != "submit")
             if data.action not in self.view(row, actor, employee, cycle)["actions"]:
                 fail("measurement_state_conflict", "This measurement step is unavailable")
             revision = self.revision(row)

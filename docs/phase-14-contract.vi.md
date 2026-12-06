@@ -1,6 +1,6 @@
 # Phase 14 — Đánh giá cuối kỳ có nguồn và giải trình
 
-Ngày lập: **05/12/2026**. Trạng thái: **đề xuất để duyệt, chưa triển khai**. Baseline đối chiếu: `c2b7aac`, schema `20261201_0013`, working tree sạch trước khi viết tài liệu. [Kế hoạch triển khai](superpowers/plans/2026-12-05-phase-14-evidence-based-review.md).
+Ngày lập: **05/12/2026**, được người dùng duyệt triển khai **06/12/2026**; đã kiểm chứng local cùng ngày. Trạng thái: **đã triển khai trong phạm vi kiểm chứng local**. Baseline code `c2b7aac`, commit kế hoạch `3ff57af`; schema hiện tại `20261206_0014`. [Báo cáo nghiệm thu](phase-14-report.vi.md), [kế hoạch triển khai](superpowers/plans/2026-12-05-phase-14-evidence-based-review.md), [quyết định kiểm chứng](phase-14-validation.vi.md), [hướng dẫn theo role](phase-14-huong-dan.vi.md).
 
 Phase 11–13 đã có kế hoạch được thống nhất, công việc, nghiệm thu, số đo có xác minh, check-in và cố vấn AI. Phase 14 nối các bước đó tới kết quả cuối kỳ có thể kiểm tra lại. Nghiệm thu Phase 13 là offline local; Gemini thật chưa được kiểm chứng. Tính và chốt kết quả Phase 14 không phụ thuộc provider.
 

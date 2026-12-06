@@ -187,7 +187,10 @@ def test_concurrent_logins_create_independent_families(
     barrier = Barrier(2)
 
     def login() -> str:
-        with TestClient(login_app) as client:
+        # Independent HTTP clients share one server lifespan, as in production.
+        # Entering the same app twice races its notification task across loops.
+        client = TestClient(login_app)
+        try:
             barrier.wait(timeout=10)
             response = client.post(
                 "/api/v1/auth/login",
@@ -196,8 +199,10 @@ def test_concurrent_logins_create_independent_families(
             )
             assert response.status_code == 200
             return response.cookies["insighthr_refresh"]
+        finally:
+            client.close()
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    with TestClient(login_app), ThreadPoolExecutor(max_workers=2) as executor:
         tokens = list(executor.map(lambda _: login(), range(2)))
     assert tokens[0] != tokens[1]
     with Session(auth_engine) as session:

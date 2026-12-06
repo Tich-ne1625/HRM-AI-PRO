@@ -29,6 +29,7 @@ from app.modules.organization.router import router as organization_router
 from app.modules.performance.router import router as performance_router
 from app.modules.progress.router import router as progress_router
 from app.modules.review_cycles.router import router as cycles_router
+from app.modules.review_settlement.router import router as settlement_router
 from app.modules.settings.router import router as settings_router
 from app.modules.users.router import router as users_router
 from app.modules.work_management.router import router as work_router
@@ -84,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(collaboration_router)
     app.include_router(work_router)
     app.include_router(coaching_router)
+    app.include_router(settlement_router)
     return app
 
 

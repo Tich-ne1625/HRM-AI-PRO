@@ -40,7 +40,7 @@ def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     command.upgrade(config, "head")
     assert fingerprint() == before
     with auth_engine.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261201_0013"
+        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261206_0014"
         assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
         assert c.scalar(text("SELECT count(*) FROM coaching_threads")) == 0
     command.downgrade(config, "20261125_0012")

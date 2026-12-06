@@ -22,6 +22,17 @@ from app.modules.review_cycles.models import CycleParticipant, CycleStatus, Revi
 from app.modules.users.models import User, UserRole
 
 TITLES = {
+    "settlement.published": "Kết quả cuối kỳ đã công bố — mời bạn xem và phản hồi",
+    "settlement.question": "Có yêu cầu làm rõ kết quả cuối kỳ",
+    "settlement.dissent": "Nhân viên có ý kiến khác về kết quả",
+    "settlement.reply": "Quản lý đã trả lời giải trình",
+    "settlement.acknowledge": "Nhân viên đã đọc kết quả",
+    "settlement.disposed": "Đối soát nguồn đã có quyết định",
+    "settlement.case_requested": "Có đề nghị mở cửa sổ đối soát",
+    "settlement.case_approve": "HR đã cho phép cửa sổ đối soát",
+    "settlement.case_reject": "HR chưa chấp thuận cửa sổ đối soát",
+    "settlement.case_close": "Cửa sổ đối soát đã đóng",
+    "settlement.finalized": "HR đã chốt hồ sơ cuối kỳ",
     "review_cycle.activated": "Đợt đánh giá đã bắt đầu",
     "review_cycle.closed": "Đợt đánh giá đã kết thúc",
     "assignment.created": "Bạn có phiếu phản hồi mới",
@@ -301,6 +312,11 @@ class NotificationService:
             progress_items, progress_truncated = progress_tasks(self.session, user)
             items.extend(progress_items)
             truncated = truncated or progress_truncated
+            from app.modules.review_settlement.tasks import pending_tasks as settlement_tasks
+
+            settlement_items, settlement_truncated = settlement_tasks(self.session, user)
+            items.extend(settlement_items)
+            truncated = truncated or settlement_truncated
             if user.role not in (UserRole.HR, UserRole.MANAGER):
                 return WorkPage(items=items, truncated=truncated)
             scope = employee_scope(user)

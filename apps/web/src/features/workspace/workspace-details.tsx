@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../auth/auth-provider";
 import type { UserRole } from "../auth/types";
 import { DetailContext, type DetailLocation } from "./detail-context";
@@ -26,7 +26,12 @@ export function WorkspaceDetails({ children }: { children: ReactNode }) {
 
 function DetailWorkspace({ children, role }: { children: ReactNode; role: UserRole | undefined }) {
   const [location, setLocation] = useState<DetailLocation | null>(null);
-  const context = useMemo(() => ({ open: setLocation, close: () => setLocation(null), active: !!location }), [location]);
+  const guards = useRef(new Set<() => boolean>());
+  const context = useMemo(() => ({
+    open: (next: DetailLocation) => {if ([...guards.current].every(guard => guard())) setLocation(next);},
+    close: () => {if ([...guards.current].every(guard => guard())) setLocation(null);}, active: !!location,
+    registerGuard: (guard: () => boolean) => {guards.current.add(guard); return () => {guards.current.delete(guard);};},
+  }), [location]);
   const titles = { cycle: "Chu kỳ đánh giá", employee: "Hồ sơ nhân viên", kpis: "Hồ sơ đánh giá", "feedback-summary": "Hồ sơ đánh giá", performance: "Hồ sơ đánh giá", assignment: "Phiếu phản hồi", administration: "Phân công phản hồi" };
   const allowed = location && role && workspaceRouteAllowed(role, new URL(location.href, "http://workspace.local").pathname);
   return <DetailContext value={context}>{children}

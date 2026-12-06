@@ -30,6 +30,16 @@ from app.modules.progress.models import (
     ProgressSnapshot,
 )
 from app.modules.review_cycles.models import CycleParticipant, CycleStatus, ReviewCycle
+from app.modules.review_settlement.models import (
+    ReconciliationCase,
+    ReconciliationScope,
+    SettlementCommand,
+    SettlementDiscussion,
+    SettlementDisposition,
+    SettlementPublication,
+    SettlementReview,
+    SettlementSource,
+)
 from app.modules.settings.models import SystemConfig
 from app.modules.users.models import User, UserRole
 from app.modules.work_management.models import (
@@ -81,8 +91,16 @@ __all__ = [
     "PostComment",
     "ProgressEvent",
     "ProgressSnapshot",
+    "ReconciliationCase",
+    "ReconciliationScope",
     "Relationship",
     "ReviewCycle",
+    "SettlementCommand",
+    "SettlementDiscussion",
+    "SettlementDisposition",
+    "SettlementPublication",
+    "SettlementReview",
+    "SettlementSource",
     "SystemConfig",
     "User",
     "UserRole",

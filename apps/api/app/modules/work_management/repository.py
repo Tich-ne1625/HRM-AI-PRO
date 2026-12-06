@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from uuid import UUID
 
 from sqlalchemy import Select, and_, false, or_, select, true
@@ -151,8 +152,20 @@ def require_legacy(cycle: ReviewCycle) -> None:
         )
 
 
+def ensure_unfinalized(session: Session, plan: WorkPlan) -> None:
+    """Called before recording a new write, after replay and shared scope locks.
+
+    A valid receipt remains readable after finalization; a new mutation must roll back.
+    """
+    participant = session.get(CycleParticipant, plan.participant_id)
+    if participant is None or participant.finalized_at is not None:
+        raise ApiError(409, "participant_finalized", "Finalized work evidence cannot be changed")
+
+
 def activation_issues(
-    session: Session, participants: list[CycleParticipant]
+    session: Session,
+    participants: list[CycleParticipant],
+    policy: Mapping[str, object] | None = None,
 ) -> list[dict[str, object]]:
     plans = {
         p.participant_id: p
@@ -196,6 +209,17 @@ def activation_issues(
                 for goal in goals_by_plan.get(plan.id, []):
                     if goal.revision == plan.revision:
                         validate_rule(goal.specification)
+                        definition = goal.specification.get("definition")
+                        if (
+                            policy is not None
+                            and policy.get("kpi_cap") is None
+                            and isinstance(definition, dict)
+                            and definition.get("direction") == "LOWER_IS_BETTER"
+                        ):
+                            issues.append(
+                                {"employee_id": str(employee.id), "code": "finite_cap_required"}
+                            )
+                            break
             except ValueError:
                 issues.append(
                     {"employee_id": str(employee.id), "code": "measurement_rule_incompatible"}

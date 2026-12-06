@@ -1,5 +1,7 @@
 # Menu theo role và cách dùng khung chi tiết
 
+**CONTINUOUS đã có kết quả cuối kỳ ở Phase 14:** entry **Kết quả & giải trình** mở ba tab Kết quả / Căn cứ / Giải trình & lịch sử. Quản lý đối soát/công bố, nhân viên đọc/giải trình, HR dùng hàng đợi điều phối/chốt; ADMIN không thấy hồ sơ nghiệp vụ. Xem [hướng dẫn từng bước](phase-14-huong-dan.vi.md). Các mục KPI/Phản hồi/Kết quả truyền thống bên dưới mô tả kỳ LEGACY.
+
 Menu trái được giữ cố định theo tài khoản đang đăng nhập. Đổi tab trên chỉ đổi nội dung và dấu chọn hiện tại; không thêm hoặc bớt mục của cùng một role.
 
 ## Mỗi role có những mục nào?

@@ -1,12 +1,12 @@
 # Ai làm gì trong InsightHR? Vai trò, nhiệm vụ và cách phối hợp
 
-**Quy trình theo dõi liên tục mới:** xem [hướng dẫn Phase 12](phase-12-huong-dan.vi.md). Nhân viên làm việc và nộp số có nguồn; quản lý nghiệm thu công việc, xác minh số và tổ chức check-in; hai bên nhận hỗ trợ và kiểm tra chéo kết quả. HR điều phối khâu chờ/quá hạn, không nhập số hay đọc biên bản riêng. ADMIN quản trị tài khoản, không xem nội dung đánh giá riêng. Các phần KPI/điểm cuối kỳ cũ bên dưới tiếp tục áp dụng cho kỳ LEGACY; CONTINUOUS chưa mở điểm/chốt cuối kỳ.
+**Quy trình theo dõi liên tục mới:** xem [hướng dẫn Phase 12](phase-12-huong-dan.vi.md) và [đánh giá cuối kỳ Phase 14](phase-14-huong-dan.vi.md). Nhân viên làm việc và nộp số có nguồn; quản lý nghiệm thu, xác minh số, tổ chức check-in rồi đối soát/công bố kết quả. Nhân viên đọc và giải trình; quản lý trả lời; HR kiểm tra quy trình, chốt và đóng kỳ. HR không nhập số hoặc đọc biên bản/AI riêng. ADMIN quản trị tài khoản, không xem nội dung đánh giá riêng. Các phần nhập actual/tính điểm cũ bên dưới tiếp tục áp dụng cho kỳ LEGACY.
 
 Xem [bản đồ giao diện theo role](giao-dien-theo-role.vi.md) để biết chính xác từng nhóm menu có gì. Hồ sơ đánh giá mở trong khung nổi, dùng ba tab nội bộ và nút **× Đóng** để quay về danh sách.
 
 Tài liệu này giải thích **cách hệ thống vận hành**. Khi đã hiểu, dùng [bài nghiệm thu từng bước](nghiem-thu.vi.md) để thao tác trên dữ liệu demo.
 
-**Đã có quản lý cả quá trình qua Phase 11–13:** [giao việc và nghiệm thu](phase-11-huong-dan.vi.md), [số đo có nguồn và check-in](phase-12-huong-dan.vi.md), [AI cố vấn riêng trong lúc làm việc](phase-13-huong-dan.vi.md). Các mục đánh giá/tính điểm bên dưới mô tả chế độ **LEGACY**; phần bổ sung cuối tài liệu giải thích **CONTINUOUS**. Điểm/chốt cuối kỳ CONTINUOUS tiếp nối ở Phase 14, chưa triển khai.
+**Đã có quản lý cả quá trình qua Phase 11–14:** [giao việc và nghiệm thu](phase-11-huong-dan.vi.md), [số đo có nguồn và check-in](phase-12-huong-dan.vi.md), [AI cố vấn riêng trong lúc làm việc](phase-13-huong-dan.vi.md), [kết quả cuối kỳ có nguồn và giải trình](phase-14-huong-dan.vi.md). Các mục nhập actual/tính điểm cũ bên dưới mô tả chế độ **LEGACY**; phần bổ sung cuối tài liệu giải thích **CONTINUOUS**.
 
 ## 1. Dự án giải quyết việc gì?
 
@@ -199,7 +199,7 @@ Mọi phản hồi đã gửi được tính ngang nhau, gồm cả phản hồi
 
 ## 12. Bàn giao qua thông báo
 
-**Bổ sung Phase 11–13:** các mục nhập actual/tính điểm/chốt ở trên mô tả kỳ **LEGACY**. Với **CONTINUOUS**, quản lý thống nhất kế hoạch và giao đầu ra; nhân viên xác nhận, cập nhật, báo vướng, nộp bằng chứng và khai số có nguồn; quản lý nghiệm thu và xác minh; hai bên check-in và theo dõi hỗ trợ; HR điều phối, ADMIN không xem công việc. Nhân viên/quản lý có hội thoại cố vấn AI riêng; HR chỉ hỏi số lượng điều phối, không đọc hội thoại của hai bên. Chọn chia sẻ chỉ tạo một comment có nhãn AI, muốn thành việc/chuẩn bị phải xem trước và xác nhận. Chưa có điểm/chốt cuối kỳ CONTINUOUS. Xem [hướng dẫn Phase 13](phase-13-huong-dan.vi.md) để thực hành theo thứ tự role.
+**Bổ sung Phase 11–14:** các mục nhập actual/tính điểm/chốt cũ ở trên mô tả kỳ **LEGACY**. Với **CONTINUOUS**, quản lý thống nhất kế hoạch và giao đầu ra; nhân viên xác nhận, cập nhật, báo vướng, nộp bằng chứng và khai số có nguồn; quản lý nghiệm thu và xác minh; hai bên check-in và theo dõi hỗ trợ. Nhân viên/quản lý có hội thoại cố vấn AI riêng; HR chỉ hỏi số lượng điều phối, không đọc hội thoại của hai bên. Chọn chia sẻ chỉ tạo một comment có nhãn AI, muốn thành việc/chuẩn bị phải xem trước và xác nhận. Sau hạn xác minh, quản lý công bố gói căn cứ và nhận xét; nhân viên có ít nhất 72 giờ để đọc/hỏi/ghi ý kiến khác. Quản lý trả lời; HR chốt khi hết hạn và hết câu hỏi chưa trả lời, sau đó đóng kỳ. Đã đọc không phải đồng ý; thiếu dữ liệu không có điểm tổng. HR tổ chức và chốt, ADMIN không xem hồ sơ nghiệp vụ. Xem [hướng dẫn Phase 14](phase-14-huong-dan.vi.md).
 
 HR tổ chức và chốt; quản lý cung cấp bằng chứng và tính điểm. Hệ thống gửi tin cho người liên quan qua chuông **Thông báo** trên header. Ví dụ: HR giao SELF → Bình có tin và việc gửi phiếu; Bình gửi → HR/quản lý có tin cập nhật; quản lý tính điểm → HR có việc kiểm tra/chốt; HR chốt → Bình/quản lý nhận tin kết quả đã chốt.
 

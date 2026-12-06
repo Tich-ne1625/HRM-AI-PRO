@@ -28,7 +28,11 @@ from app.modules.work_management.models import (
     WorkItem,
     WorkPlan,
 )
-from app.modules.work_management.repository import WorkRepository, participant_query
+from app.modules.work_management.repository import (
+    WorkRepository,
+    ensure_unfinalized,
+    participant_query,
+)
 from app.modules.work_management.schemas import (
     Command,
     PlanAction,
@@ -113,6 +117,7 @@ class WorkService:
         work: WorkItem | None = None,
         notify: bool = False,
     ) -> None:
+        ensure_unfinalized(self.session, plan)
         self.session.flush()
         self.session.add(
             WorkEvent(

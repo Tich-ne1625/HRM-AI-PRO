@@ -45,7 +45,7 @@ export function useWorkCommand<T = unknown>(onSuccess: (data: T) => void) {
   }, onSuccess: async (data) => {
     previous.current = null;
     onSuccess(data);
-    await Promise.all(["work-management", "notifications", "reviews", "progress", "checkins", "coaching"].map((domain) => cache.invalidateQueries({queryKey: [domain]})));
+    await Promise.all(["work-management", "notifications", "reviews", "progress", "checkins", "coaching", "settlements", "dashboard", "performance"].map((domain) => cache.invalidateQueries({queryKey: [domain]})));
   }});
 }
 

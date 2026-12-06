@@ -1,5 +1,27 @@
 # API contract
 
+## Evidence-based CONTINUOUS settlement — Phase 14
+
+Prefix `/api/v1/settlements`. All operations recheck current account/session and scope; ADMIN has no access. EMPLOYEE reads their own evidence and responds; the direct MANAGER reconciles, publishes and replies, without self-review. HR receives published results and coordination metadata, manages correction windows and finalizes; HR does not receive measurement payloads, private preparation, coaching conversations or per-goal numerical evidence.
+
+| Method and route | Purpose |
+| --- | --- |
+| GET `/participants/{id}` | Current preview/publication, issues, capabilities and paged history |
+| GET `/employees/{id}?cycle_id=…` | Same scoped report from the existing employee result entry |
+| GET `/cycles/{id}/queue` | HR queue; `q`, `department`, `manager`, `state`, `page` filters |
+| POST `/participants/{id}/publish` | Manager publishes an exact source hash and SCORED/INSUFFICIENT_DATA outcome |
+| POST `/participants/{id}/discuss` | Employee ACKNOWLEDGE/QUESTION/DISSENT or manager REPLY linked to a question |
+| POST `/participants/{id}/dispositions` | Manager records why a pending/suspended source is not counted |
+| POST `/participants/{id}/cases` | Manager requests a scoped late-correction window |
+| POST `/participants/{id}/cases/{case_id}` | HR approve/reject/close with expected case version |
+| POST `/participants/{id}/finalize` | HR locks the current publication after the response period |
+| GET `/cycles/{id}` | HR closure readiness and scored/no-score counts |
+| POST `/cycles/{id}/close` | HR closes the entire eligible CONTINUOUS cycle atomically |
+
+Commands require same Origin, CSRF, `client_request_id` UUID, `expected_version` and a reason/body. Publication also requires `expected_hash` and `outcome`; finalization requires `publication_id`, `expected_hash` and the acknowledged open optional-feedback count. Same command UUID/body retries reuse the recorded receipt after current authorization; UUID reuse for different input conflicts. Source/version changes require a fresh preview and confirmation. New commands against finalized participants are rejected across work/progress/check-in writers.
+
+Read endpoints do not create reviews or numerical history. Publication/replies preserve at least 72 hours for employee response. Read acknowledgement is not agreement and does not resolve a question. Unanswered questions block finalization; an answered dissent remains in the record. INSUFFICIENT_DATA has `result=null`, and dashboards exclude it from numeric means. No Gemini request is involved. Limits: 20 history rows/page, 5,000 measurement streams, 1,000 outstanding items, 2 MiB source bundle; overflow fails explicitly. See the [contract](phase-14-contract.vi.md), [walkthrough](phase-14-huong-dan.vi.md) and [validation decisions](phase-14-validation.vi.md).
+
 ## Contextual coaching — Phase 13
 
 All routes below start with `/api/v1/coaching`. Threads are private to their creator and fixed PLAN/WORK/CHECKIN anchor; HR uses a CYCLE anchor with coordination counts only. ADMIN has no coaching access. Current account/session, role and owner/direct-manager scope are checked again on reads, writes, completion and handoff. POST requires same Origin, CSRF and a request UUID; versioned commands reject stale input. No GET generates advice or writes history.

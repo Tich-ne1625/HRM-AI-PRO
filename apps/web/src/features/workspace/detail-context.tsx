@@ -23,4 +23,4 @@ export function detailLocation(href: string): DetailLocation | null {
   return null;
 }
 
-export const DetailContext = createContext<{ open: (location: DetailLocation) => void; close: () => void; active: boolean } | null>(null);
+export const DetailContext = createContext<{ open: (location: DetailLocation) => void; close: () => void; active: boolean; registerGuard?: (guard: () => boolean) => () => void } | null>(null);

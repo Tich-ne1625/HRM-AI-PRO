@@ -33,11 +33,26 @@ def writable(participant: CycleParticipant, cycle: ReviewCycle) -> None:
         raise ApiError(409, "cycle_not_active", "Feedback requires an ACTIVE cycle")
     if participant.finalized_at is not None:
         raise ApiError(409, "participant_finalized", "Finalized evidence cannot be changed")
+    if cycle.workflow_mode == "CONTINUOUS":
+        assert cycle.workflow_schedule is not None
+        if datetime.now(UTC) > datetime.fromisoformat(
+            str(cycle.workflow_schedule["input_cutoff_at"])
+        ):
+            raise ApiError(
+                409, "workflow_cutoff", "The continuous feedback input deadline has passed"
+            )
 
 
-def future_deadline(due_at: datetime | None) -> None:
+def future_deadline(due_at: datetime | None, cycle: ReviewCycle | None = None) -> None:
     if due_at is not None and datetime.now(UTC) >= due_at:
         raise ApiError(409, "deadline_passed", "Choose a future deadline or clear the deadline")
+    if cycle is not None and cycle.workflow_mode == "CONTINUOUS" and due_at is not None:
+        assert cycle.workflow_schedule
+        cutoff = datetime.fromisoformat(str(cycle.workflow_schedule["input_cutoff_at"]))
+        if due_at > cutoff:
+            raise ApiError(
+                409, "workflow_cutoff", "Feedback deadlines cannot exceed the cycle input cutoff"
+            )
 
 
 class FeedbackService:
@@ -197,7 +212,7 @@ class FeedbackService:
             require_version(
                 participant.evidence_version, body.expected_evidence_version, evidence=True
             )
-            future_deadline(body.due_at)
+            future_deadline(body.due_at, self.session.get(ReviewCycle, participant.cycle_id))
             rows = self.lock_assignments(participant.id)
             self.capacity(rows)
             row = self.new_row(
@@ -219,7 +234,7 @@ class FeedbackService:
             require_version(
                 participant.evidence_version, body.expected_evidence_version, evidence=True
             )
-            future_deadline(body.due_at)
+            future_deadline(body.due_at, self.session.get(ReviewCycle, participant.cycle_id))
             rows = self.lock_assignments(participant.id)
             if (
                 sum(row.status != AssignmentStatus.CANCELLED for row in rows)
@@ -316,7 +331,7 @@ class FeedbackService:
             # An expired OPEN assignment may still have required changed; editing its
             # deadline or reopening always requires a future deadline or explicit null.
             if reopen or "due_at" in body.model_fields_set:
-                future_deadline(due)
+                future_deadline(due, self.session.get(ReviewCycle, participant.cycle_id))
             if reopen:
                 self.capacity(self.lock_assignments(participant.id))
                 employee, _ = self.repository.eligible(
@@ -395,7 +410,7 @@ class FeedbackService:
                 raise ApiError(
                     409, "required_coverage_conflict", "Historical principals cannot be delegated"
                 )
-            future_deadline(body.due_at)
+            future_deadline(body.due_at, self.session.get(ReviewCycle, participant.cycle_id))
             rows = self.lock_assignments(participant.id)
             candidate = next((r for r in rows if r.reviewer_id == body.reviewer_id), None)
             if candidate is not None:

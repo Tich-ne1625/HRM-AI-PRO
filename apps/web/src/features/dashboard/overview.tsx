@@ -65,6 +65,7 @@ export function DashboardOverview() {
         </>}
         </>}
       </>}
+      {data.continuous && data.settlement && <section className="auth-card"><h2>Kết quả cuối kỳ đã chốt</h2><div className="metric-grid"><Metric label="Hồ sơ đã chốt" value={data.settlement.finalized} /><Metric label="Có điểm hợp lệ" value={data.settlement.scored} /><Metric label="Không đủ dữ liệu" value={data.settlement.insufficient_data} /><Metric label="Điểm trung bình" value={data.settlement.average ?? "—"} /></div><p>Trung bình chỉ lấy hồ sơ đã chốt có điểm trong phạm vi của bạn, cùng kỳ và chính sách. Hồ sơ thiếu dữ liệu không được tính thành 0.</p><Link href={`/review-cycles/${data.selected_cycle?.id ?? ""}`}>Xem kết quả & giải trình trong kỳ →</Link></section>}
       <RecentActivities items={data.recent_activities ?? []} admin={admin} />
     </>}
   </section>;

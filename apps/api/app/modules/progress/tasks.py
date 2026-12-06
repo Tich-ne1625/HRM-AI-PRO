@@ -17,7 +17,7 @@ def pending_tasks(session: Session, user: User) -> tuple[list[Task], bool]:
         select(WorkPlan.id)
         .join(scope, WorkPlan.participant_id == scope.c.id)
         .join(ReviewCycle, scope.c.cycle_id == ReviewCycle.id)
-        .where(ReviewCycle.status == "ACTIVE")
+        .where(ReviewCycle.status == "ACTIVE", scope.c.finalized_at.is_(None))
     )
     items: list[Task] = []
     measurement_rows = session.execute(

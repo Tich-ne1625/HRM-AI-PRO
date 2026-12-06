@@ -1,6 +1,14 @@
 # Database design status
 
-## Current head: contextual coaching — `20261201_0013`
+## Current head: evidence-based settlement — `20261206_0014`
+
+Parent `20261201_0013`. Adds eight tables: `settlement_reviews`, `settlement_publications`, `settlement_sources`, `settlement_discussions`, `settlement_dispositions`, `settlement_commands`, `reconciliation_cases`, `reconciliation_scopes`. Two parent identity constraints permit composite foreign keys; existing business rows and values are not backfilled or recalculated. Upgrade/downgrade/upgrade preservation is tested with a populated Phase 13 fixture.
+
+Publications, typed sources, discussions, dispositions and command receipts are append-only. Sources reference a real measurement revision and verification event. Review/plan/participant identities and correction-case deadlines are immutable; finalized reviews reject further updates. Partial indexes permit one open correction case per plan and one read acknowledgement per publication/author. A SCORED publication requires score strings with two decimals; INSUFFICIENT_DATA requires SQL NULL result. This is separate from LEGACY performance revisions and never writes `EmployeeKPI.actual`.
+
+The publication stores the exact source manifest, policy, algorithm and hash. Measurement, feedback and reconciliation source counters detect changes; commands recheck the full hash under shared domain locks. Late correction windows refer only to streams submitted before cutoff. Publication, receipt, audit and notification commit together. See the [business contract](phase-14-contract.vi.md) and [validation decisions](phase-14-validation.vi.md).
+
+## Previous head: contextual coaching — `20261201_0013`
 
 Parent `20261125_0012`. Adds five tables: `coaching_threads`, `coaching_turns`, `coaching_contexts`, `coaching_handoffs`, `coaching_usage_buckets`. Existing tables and rows are not rewritten. Threads fix owner, audience and anchor; composite keys and scope triggers bind work/check-in/plan/cycle. Contexts are immutable, turns have immutable input and terminal results, and confirmed handoffs retain immutable previews/receipts with typed business links checked against the same plan/owner. A partial unique index permits only one RUNNING turn per actor; persisted usage buckets complement rolling counts and leases. Only expired usage buckets are cleaned up, with a bounded batch.
 

@@ -1,6 +1,6 @@
 # Phase 14 — Kế hoạch đánh giá cuối kỳ có nguồn và giải trình
 
-Ngày: **05/12/2026**. Trạng thái: **đã lập kế hoạch, chờ duyệt triển khai**. Baseline `c2b7aac`; schema hiện hành `20261201_0013`. Chưa có migration hoặc code Phase 14. [Contract nghiệp vụ](../../phase-14-contract.vi.md), [lộ trình tổng thể](../../nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md), [kết quả Phase 13](../../phase-13-report.vi.md).
+Thiết kế **05/12/2026**, được người dùng duyệt triển khai **06/12/2026**. Trạng thái: **hoàn thành 8 task trong phạm vi nghiệm thu local ngày 06/12/2026**. Baseline code `c2b7aac`, commit kế hoạch `3ff57af`; migration `20261206_0014`. Bản chính đã nâng cấp sau backup/restore và giữ đủ dữ liệu cũ. CI/live Gemini được báo riêng, không suy từ local. [Báo cáo kết quả và artifact](../../phase-14-report.vi.md), [contract nghiệp vụ](../../phase-14-contract.vi.md), [quyết định kiểm chứng](../../phase-14-validation.vi.md), [hướng dẫn theo role](../../phase-14-huong-dan.vi.md), [lộ trình tổng thể](../../nang-cap-quan-ly-hieu-suat-lien-tuc.vi.md), [kết quả Phase 13](../../phase-13-report.vi.md).
 
 ## 1. Mục tiêu và căn cứ
 
@@ -33,14 +33,14 @@ Phase 13 đã nghiệm thu offline local, không chứng minh chất lượng Ge
 
 | Task | Phụ thuộc | Đầu ra review được | Trạng thái |
 | --- | --- | --- | --- |
-| 0 | Baseline Phase 13 | Chốt contract, state machine, fixture và wireframe | Đề xuất trong tài liệu này; chưa duyệt triển khai |
-| 1 | 0 | Schema hồ sơ/publication/nguồn/giải trình/phiếu/receipt và upgrade test | Chưa triển khai |
-| 2 | 1 | Đối soát read-only, gói nguồn và kiểm tra freshness | Chưa triển khai |
-| 3 | 1–2 | Adapter tính chính xác và hồi quy LEGACY | Chưa triển khai |
-| 4 | 1–3 | Phiếu đối soát có phạm vi, cutoff feedback và khóa writer | Chưa triển khai |
-| 5 | 2–4 | Công bố, phản hồi, chốt và đóng kỳ nguyên tử | Chưa triển khai |
-| 6 | 2–5 | UI role/modal, thông báo, dashboard và reader theo mode | Chưa triển khai |
-| 7 | 0–6 | Demo trọn vòng, gate kỹ thuật, backup/restore và tài liệu bàn giao | Chưa triển khai |
+| 0 | Baseline Phase 13 | Chốt contract, state machine, fixture và wireframe | Đã chốt theo phê duyệt; xem validation |
+| 1 | 0 | Schema hồ sơ/publication/nguồn/giải trình/phiếu/receipt và upgrade test | Đạt local: fresh/upgrade/downgrade/parity và fingerprint dữ liệu |
+| 2 | 1 | Đối soát read-only, gói nguồn và kiểm tra freshness | Đạt local: 1/1.001 nguồn cùng 16 query, source hash/provenance và projection |
+| 3 | 1–2 | Adapter tính chính xác và hồi quy LEGACY | Đạt local: golden 90,54, làm tròn exact và hồi quy chế độ cũ |
+| 4 | 1–3 | Phiếu đối soát có phạm vi, cutoff feedback và khóa writer | Đạt local: phạm vi/cutoff/rollback, 5 vòng cạnh tranh mới |
+| 5 | 2–4 | Công bố, phản hồi, chốt và đóng kỳ nguyên tử | Đạt local: luồng API/browser trọn vòng; ý kiến khác giữ sau chốt |
+| 6 | 2–5 | UI role/modal, thông báo, dashboard và reader theo mode | Đạt local: 223 test web, browser 4 role/2 viewport, Tab/Escape/focus |
+| 7 | 0–6 | Demo trọn vòng, gate kỹ thuật, backup/restore và tài liệu bàn giao | Đạt local: ma trận 1.085 backend, build/quality, restore thật, bản chính giữ 1.311 dòng; xem báo cáo để phân biệt lượt chạy lại/CI/live |
 
 Không có ước lượng ngày hoàn thành trước khi chốt phạm vi. Mỗi task phải có kết quả kiểm chứng riêng; không đợi đến cuối phase mới thử quyền và rollback.
 

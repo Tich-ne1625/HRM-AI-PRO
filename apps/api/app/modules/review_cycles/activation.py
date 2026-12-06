@@ -127,7 +127,7 @@ class CycleActivation:
             from app.modules.work_management.repository import activation_issues
 
             if cycle.workflow_mode == WorkflowMode.CONTINUOUS:
-                plan_issues = activation_issues(self.session, participants)
+                plan_issues = activation_issues(self.session, participants, defaults.scoring_policy)
                 if plan_issues:
                     raise ApiError(
                         409,

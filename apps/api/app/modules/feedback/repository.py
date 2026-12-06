@@ -78,6 +78,13 @@ class FeedbackRepository:
             if feedback
             else None
         )
+        deadline = row.due_at
+        if cycle.workflow_mode == "CONTINUOUS":
+            from datetime import datetime
+
+            assert cycle.workflow_schedule
+            cutoff = datetime.fromisoformat(str(cycle.workflow_schedule["input_cutoff_at"]))
+            deadline = min(deadline, cutoff) if deadline else cutoff
         common = AssignmentView(
             id=row.id,
             participant_id=participant.id,
@@ -92,7 +99,7 @@ class FeedbackRepository:
             relationship=row.relationship,
             required=row.required,
             status=row.status,
-            due_at=row.due_at,
+            due_at=deadline,
             version=row.version,
             evidence_version=participant.evidence_version,
             finalized=participant.finalized_at is not None,

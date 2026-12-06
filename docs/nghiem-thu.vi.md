@@ -1,5 +1,7 @@
 # Hướng dẫn nghiệm thu InsightHR cho người mới
 
+**Chọn bài thực hành phù hợp:** tài liệu này hướng dẫn kỳ **LEGACY** bằng bộ demo cũ. Để trình bày cả quá trình làm việc tới kết quả, dùng [hướng dẫn Phase 14 theo từng role](phase-14-huong-dan.vi.md), demo riêng **http://localhost:13069**: quản lý công bố → nhân viên giải trình → quản lý trả lời → HR chốt/đóng kỳ. Có thể mở ngược nguồn công việc/số đo/check-in để giải thích kết quả.
+
 **Giao diện hiện tại:** xem [bản đồ menu theo role và khung chi tiết](giao-dien-theo-role.vi.md). Tại danh sách người tham gia, bấm **Mở đánh giá** để vào khung chung có ba tab KPI / Phản hồi / Kết quả. Các bước “mở Kết quả”, “Quản lý KPI” bên dưới được thực hiện bằng tab tương ứng trong khung này; HR mở phân công từ **Phân công phản hồi** trong phần kết quả hoặc **Phân công phản hồi** trong tab phản hồi. Đóng bằng **× Đóng** hoặc **Escape** để trở lại danh sách giữ nguyên bộ lọc.
 
 **Chưa rõ từng role làm gì và phối hợp với nhau ra sao?** Đọc trước [Vai trò và quy trình vận hành](vai-tro-va-quy-trinh.vi.md), có sơ đồ bàn giao, bảng quyền, màn hình tương ứng và ví dụ tính điểm Bình từ đầu đến cuối.

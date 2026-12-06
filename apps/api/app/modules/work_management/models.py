@@ -24,6 +24,7 @@ class WorkPlan(Base):
     __tablename__ = "work_plans"
     __table_args__ = (
         UniqueConstraint("participant_id", name="uq_work_plans_participant"),
+        UniqueConstraint("id", "participant_id", name="uq_work_plans_identity"),
         CheckConstraint("version >= 1 AND revision >= 1", name="ck_work_plans_version"),
         CheckConstraint("measurement_version >= 0", name="ck_work_plans_measurement_version"),
         CheckConstraint(
