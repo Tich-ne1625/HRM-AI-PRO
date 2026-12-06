@@ -259,14 +259,42 @@ def test_approval_revalidates_future_deadline_and_ui_hides_expired_approval(flow
     assert ok(flow["owner"].get(f"{BASE}/items/{item['id']}"))["due_at"] == original["due_at"]
 
 
-def test_request_is_bound_to_source_deadline_and_requester_identity(flow):
+def test_inactive_requester_prevents_manager_decision(flow):
     from app.models import User
 
     _, item, row, _ = pending(flow)
     with Session(flow["world"].engine) as session, session.begin():
         session.get(User, UUID(flow["world"].users["alice"])).is_active = False
     assert not listing(flow, item, "manager")["actionable"]
-    assert decision(flow, item, row)[0].status_code == 409
+    assert decision(flow, item, row)[0].status_code == 403
+    assert listing(flow, item, "manager")["items"][0]["status"] == "PENDING"
+
+
+def test_request_signal_failure_leaves_no_request_and_can_replay(flow, monkeypatch):
+    import app.modules.work_management.service as module
+
+    original = setup(flow)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("Synthetic request signal failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "signal", fail)
+        response, body = request(flow, original)
+        assert response.status_code == 500
+    assert listing(flow, original)["total"] == 0
+    current = ok(flow["owner"].get(f"{BASE}/items/{original['id']}"))
+    assert current["version"] == original["version"]
+    assert current["due_at"] == original["due_at"]
+    with flow["world"].engine.connect() as connection:
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM work_events WHERE kind='deadline_request'")
+            )
+            == 0
+        )
+    ok(flow["owner"].post(f"{BASE}/items/{original['id']}/deadline-requests", json=body))
+    assert listing(flow, original)["total"] == 1
 
 
 def test_phase15b_upgrade_preserves_all_previous_rows(auth_engine):
