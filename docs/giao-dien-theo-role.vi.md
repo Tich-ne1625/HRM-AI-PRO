@@ -58,6 +58,8 @@ Cập nhật trực tiếp khi có tương tác và khi đọc ở tab khác. Kh
 
 ## Kiểm tra thay đổi giao diện
 
+**Bổ sung 09/12/2026 — Phase 15B2:** khung **Điều chỉnh mục tiêu KPI** nằm trong tab Nội dung của cửa sổ kế hoạch. Quản lý có ô chỉ tiêu/trọng số, xem trước rồi gửi/rút; nhân viên chỉ xem và chấp nhận/từ chối, không có ô sửa chỉ tiêu. HR/Admin không có lịch sử hoặc nút xử lý riêng này. Thông báo/việc cần làm mở đúng cửa sổ, không thêm menu. [Hướng dẫn](phase-15b2-huong-dan.vi.md) và [kiểm chứng 1280/390px](phase-15b2-report.vi.md).
+
 Ngày 14/11/2026: **162 test web / 23 file** đạt; lint, typecheck và production build đạt. Kiểm tra Edge thực tế qua bốn role xác nhận menu cố định, phần quản trị đúng role, một khung cho các tab đánh giá, giữ bộ lọc khi đóng và thao tác bàn phím Tab/Escape. Đã kiểm tra bố cục ở 1280/390 px, mở/đóng các form tạo mới HR và phiếu phản hồi. Không ghi dữ liệu nghiệp vụ hoặc gọi AI trong lượt kiểm tra trình duyệt này. [Kết quả kiểm tra](evidence/workspace-ux-2026-11-14.json).
 
 

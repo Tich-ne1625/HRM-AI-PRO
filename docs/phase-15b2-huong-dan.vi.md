@@ -25,6 +25,7 @@ Nếu có số mới sau khi đã xem trước, hệ thống yêu cầu đọc l
 - **Đã áp dụng mục tiêu mới**: hai bên đã đồng thuận. Mở lịch sử để xem tác động tại lúc nhân viên xác nhận; mục **Tác động lúc quản lý gửi** giữ riêng bản trước đó.
 - **Nhân viên đã từ chối / Quản lý đã rút đề nghị**: đề nghị đó không đổi mục tiêu. Muốn đổi cần đề nghị mới.
 - Chưa đủ dữ liệu thì hiển thị thiếu dữ liệu, không tự xem là 0 và không đưa ra điểm KPI tổng.
+- Khi KPI đã chạm trần điểm theo policy của kỳ, giảm chỉ tiêu có thể không tăng điểm nữa. Hệ thống giữ nguyên trần; xem phần đóng góp điểm trước–sau để hiểu tác động.
 - Giữ nguyên số đo, cách đo, đơn vị, nguồn, mốc nghiệm thu, revision kế hoạch gốc, snapshot/check-in và hội thoại cũ. Muốn quay lại chỉ tiêu ban đầu cũng cần hai bên xác nhận đề nghị mới.
 - Chỉ xử lý trong kỳ CONTINUOUS đang ACTIVE, kế hoạch đã duyệt/xác nhận, trước hạn nhập số và chưa chốt. Chức năng không tự gia hạn kỳ hoặc mở lại kết quả đã khóa.
 - HR điều phối, Admin quản trị; không có nút xem/xử lý đề nghị riêng này. AI chỉ đọc ngữ cảnh hợp lệ hiện hành, không thay người dùng gửi hoặc chấp nhận.
@@ -39,6 +40,6 @@ Từ thư mục gốc dự án:
 docker compose --project-name insighthr-phase15b2-acceptance --env-file infrastructure/docker/phase15b2.env.example -f infrastructure/docker/phase15b2-test.compose.yml up -d --build --wait
 ```
 
-Tài khoản `care.manager.demo@example.com` và `care01.demo@example.com`, mật khẩu demo **`1`**. Mở kế hoạch cùng nhân viên để thử chuỗi quản lý đề nghị → nhân viên nhận thông báo → xem trước → chấp nhận → kiểm tra sổ đo. Đọc [báo cáo kiểm chứng](phase-15b2-report.vi.md) để biết những phần đã chạy thực tế.
+Tài khoản `care.manager.demo@example.com` và `care01.demo@example.com`, mật khẩu demo **`1`**. Mở kế hoạch cùng nhân viên để thử chuỗi quản lý đề nghị → nhân viên nhận thông báo → xem trước → chấp nhận → kiểm tra sổ đo. Có thể chọn KPI SUM **Yêu cầu hỗ trợ đã được xác minh**, đổi chỉ tiêu **100 → 80** nếu chưa đổi, giữ trọng số và các KPI khác, để dễ thấy điểm thay đổi. Đọc [báo cáo kiểm chứng](phase-15b2-report.vi.md) để biết những phần đã chạy thực tế.
 
 [Quy tắc nghiệp vụ](phase-15b2-goal-amendments-contract.vi.md) · [Vai trò và quy trình](vai-tro-va-quy-trinh.vi.md)

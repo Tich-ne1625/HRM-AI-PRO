@@ -23,9 +23,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     before_path, dump = OUT / "before.json", OUT / "phase15b2-before.dump"
     if stage == "before":
-        assert not before_path.exists() and not dump.exists(), (
-            "Keep the original backup"
-        )
+        assert not before_path.exists() and not dump.exists(), "Keep the original backup"
         data = probe()
         assert data["head"] == "20261206_0015"
         container = run([*COMPOSE, "ps", "-q", "postgres"])
@@ -73,9 +71,7 @@ def main():
                 )
                 == "phase15b2-tests"
             )
-            assert (
-                hashlib.sha256(dump.read_bytes()).hexdigest() == before["backup_sha256"]
-            )
+            assert hashlib.sha256(dump.read_bytes()).hexdigest() == before["backup_sha256"]
             assert (
                 run(
                     [
@@ -130,8 +126,7 @@ def main():
             assert added == {"work_goal_amendments"}
             assert full["tables"]["work_goal_amendments"]["count"] == 0
             assert all(
-                full["columns"][key] == columns
-                for key, columns in before["columns"].items()
+                full["columns"][key] == columns for key, columns in before["columns"].items()
             )
             data["new_goal_amendments"] = 0
             data["total_tables"] = len(full["tables"])
