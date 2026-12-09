@@ -2,6 +2,8 @@
 
 Đây là dữ liệu hư cấu để thực hành. Bộ mở rộng bổ sung vào bộ demo cũ, không xóa hoặc dựng lại dữ liệu bạn đã dùng.
 
+Tài liệu này mô tả bộ demo **LEGACY** cũ. Để thực hành cả quá trình công việc → số liệu → check-in → đánh giá, dùng [bộ CONTINUOUS Phase 15D](phase-15d-huong-dan.vi.md): cũng 60 hồ sơ/8 phòng nhưng chạy riêng ở **http://localhost:13119**, có 52 kế hoạch và tài khoản đuôi `.pilot@example.com`. Hai bộ không dùng chung database hoặc tiến độ; không chạy `expand_demo` để chuyển kỳ cũ thành quy trình mới.
+
 ## Quy mô sau khi bổ sung
 
 | Thành phần demo | Trước | Sau |

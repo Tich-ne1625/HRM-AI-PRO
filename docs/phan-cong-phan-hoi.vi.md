@@ -1,6 +1,6 @@
 # HR phân công phản hồi như thế nào?
 
-**HR giao việc thu thập phản hồi. Người được giao tự gửi phiếu của mình.** Quản lý trực tiếp nhập thực tế KPI và tính điểm; HR kiểm tra/chốt sau đó.
+**HR giao việc thu thập phản hồi. Người được giao tự gửi phiếu của mình.** Với LEGACY, quản lý nhập actual và tính điểm theo quy trình cũ. Với CONTINUOUS, nhân viên khai số có nguồn, quản lý nghiệm thu/xác minh và công bố căn cứ; HR tổ chức và chốt sau đủ điều kiện.
 
 ## Vào đúng chức năng
 
@@ -26,7 +26,7 @@ Một lượt giao nhiều người ở đây nghĩa là **nhiều người gử
    | Quan hệ | Cách chọn |
    | --- | --- |
    | Tự đánh giá | Một tài khoản của chính người đó tại lúc kích hoạt; luôn bắt buộc |
-   | Quản lý | Một quản lý được ghi nhận tại lúc kích hoạt; luôn bắt buộc |
+   | Quản lý | Quản lý lúc kích hoạt, hoặc người tiếp nhận theo biên bản 15C đang có hiệu lực ở kỳ CONTINUOUS; luôn bắt buộc. Phiếu đã gửi giữ đúng tác giả, không chấm trùng |
    | Đồng nghiệp | Chọn nhiều người hợp lệ; có thể lọc phòng ban/tìm tên |
    | Cấp dưới | Chọn nhiều cấp dưới được ghi nhận lúc kích hoạt; có thể lọc tiếp theo phòng ban |
 
@@ -38,6 +38,8 @@ Một lượt giao nhiều người ở đây nghĩa là **nhiều người gử
 9. HR theo dõi trạng thái **Chờ phản hồi / Đã gửi**, gia hạn hoặc khôi phục/thay người theo điều kiện. HR không gửi thay. Phản hồi gửi mới cập nhật hồ sơ và thông báo cho HR/quản lý liên quan.
 
 ## Ví dụ trên bộ demo
+
+Với bộ vận hành CONTINUOUS riêng tại **13119**, HR chọn kỳ `[PILOT] Văn phòng 60 người`, mở Vũ Đức Huy rồi thử quan hệ **Đồng nghiệp**; SELF/MANAGER đã được chuẩn bị. Làm theo [kịch bản P05](phase-15d-huong-dan.vi.md). Bàn giao quản lý không diễn giải lại quan hệ PEER/SUBORDINATE đã đóng băng trong kỳ.
 
 Nếu dữ liệu chưa bị chỉnh thêm: HR chọn **[DEMO] Thực hành đánh giá → Dũng → Đồng nghiệp → Phòng ban người đánh giá: Kỹ thuật**. Chọn toàn bộ người hợp lệ, xem lại danh sách rồi xác nhận. An/Bình/Chi có thể là các người được chọn; danh sách thực tế phụ thuộc phân công và tài khoản hiện tại.
 

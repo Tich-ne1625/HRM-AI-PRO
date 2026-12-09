@@ -21,6 +21,7 @@ Chỉ chạy seeder trên database trống của stack riêng; chạy lại gi�
 | Quản lý CSKH ban đầu | `care.manager.pilot@example.com` |
 | Nhân viên CSKH chính — Vũ Đức Huy | `care01.pilot@example.com` |
 | Nhân viên khác để thử khóa tài khoản | `care02.pilot@example.com` |
+| Nhân viên còn nguyên luồng để tự thực hành từ đầu | `care03.pilot@example.com` |
 | Quản lý khác để nhận bàn giao | `tech.manager.pilot@example.com` |
 | Nhân viên khác phòng để đối chiếu quyền | `tech01.pilot@example.com` |
 
@@ -45,9 +46,13 @@ Ban đầu mỗi kế hoạch có SUM **3**, RATIO **8/10 = 80%**, LAST **50**, 
 
 Đây là trạng thái khởi đầu hư cấu để thao tác. Nếu ai đó đã dùng, số/trạng thái có thể thay đổi; đối chiếu lịch sử thay vì yêu cầu seeder trả về dữ liệu ban đầu.
 
+**Trên máy hiện tại sau kiểm tra tự động ngày 10/12:** Huy (`care01`) đã được bàn giao cho quản lý kỹ thuật; việc đầu tiên đã nghiệm thu. Dữ liệu đó được giữ làm lịch sử. Để tự đi hết P02–P08 từ đầu, dùng `care03.pilot@example.com` và mã `PILOT-CARE03` thay cho Huy; quản lý ban đầu vẫn là quản lý CSKH. Nếu dùng Huy, chọn việc đang làm/chờ nghiệm thu còn lại và dùng quản lý đang hiển thị, không bàn giao lại cùng người nhận.
+
 ## 3. Lượt thử theo thứ tự
 
 Mỗi người thử ghi một dòng vào phiếu ở mục 5 sau từng kịch bản. Không cần hoàn thành tất cả trong một lần; lưu mã việc/nguồn đang thử để tiếp tục.
+
+Lượt đầu có thể dành 30–60 phút cho P01–P11, rồi ghi thời gian thực tế vào phiếu. P12 đối chiếu việc khóa/mở bước theo lịch; không đổi giờ máy để ép chốt kỳ trong buổi demo. Nhân viên không có menu danh sách nhân sự; HR có **Tổ chức**, quản lý có **Nhóm của tôi**, còn nhân viên theo dõi hồ sơ qua công việc và thông báo của mình.
 
 | Mã | Người thao tác và cách thử | Kết quả phải thấy |
 | --- | --- | --- |
@@ -58,9 +63,9 @@ Mỗi người thử ghi một dòng vào phiếu ở mục 5 sau từng kịch 
 | P05 | **HR → Phân công phản hồi**: chọn một nhân viên, quan hệ PEER, lọc người hợp lệ theo phòng, chọn nhiều người rồi xem trước/xác nhận. Đăng nhập một người được giao và gửi phiếu | Giao nhiều người một lần, không giao trùng hoặc tự đánh giá sai quan hệ; người nhận thấy việc cần làm. Không biến HR thành người chấm thay |
 | P06 | **Nhân viên** xin gia hạn một việc còn làm được. **Quản lý** đọc hạn gốc/hạn đề nghị và quyết định | Trong lúc chờ, hạn chưa đổi; chỉ sau duyệt mới có hạn hiệu lực mới, vẫn giữ lịch sử và hạn gốc |
 | P07 | **Quản lý** đề nghị chỉ tiêu SUM từ 20 lên 25, xem trước. **Nhân viên** xem số đang có rồi chấp nhận/từ chối | Chỉ tiêu mới chỉ có hiệu lực sau đồng thuận, áp dụng cả kỳ; actual/nguồn giữ nguyên. Không sửa trực tiếp bản ACTIVE |
-| P08 | **HR** mở `PILOT-CARE01` → Bàn giao quản lý → chọn quản lý kỹ thuật → lý do → xem trước → xác nhận. Mở hai tài khoản quản lý để đối chiếu | Người mới nhận hồ sơ dùng chung và việc chờ; người cũ mất quyền quản lý nhân viên đó. Phòng ban không đổi. Nội dung riêng không chuyển; pending KPI/gia hạn dừng do bàn giao. Xem [hướng dẫn 15C](phase-15c-huong-dan.vi.md) |
+| P08 | **HR** mở nhân viên đang thử (dùng `PILOT-CARE03` nếu Huy đã bàn giao) → Bàn giao quản lý → chọn quản lý kỹ thuật → lý do → xem trước → xác nhận. Mở hai tài khoản quản lý để đối chiếu | Người mới nhận hồ sơ dùng chung và việc chờ; người cũ mất quyền quản lý nhân viên đó. Phòng ban không đổi. Nội dung riêng không chuyển; pending KPI/gia hạn dừng do bàn giao. Xem [hướng dẫn 15C](phase-15c-huong-dan.vi.md) |
 | P09 | **Admin** khóa riêng `care02.pilot@example.com`; thử lại phiên nhân viên đó, rồi mở khóa và đăng nhập lại | Phiên bị khóa không ghi tiếp được. Quản lý/HR thấy tình trạng cần xử lý, không tự được làm thay nhân viên. Không khóa HR/Admin đang dùng |
-| P10 | Mở hai trình duyệt cho quản lý hiện tại và nhân viên: nộp/đổi trạng thái một việc; mở chuông và đánh dấu đã đọc; thử chat trong nhóm và bài viết có @nhắc | Người liên quan nhận tin và đường dẫn đúng, đọc tin đồng bộ. Chat/ghi chú riêng không xuất hiện cho HR/người không liên quan. Ghi thời gian chờ thực tế, không coi benchmark GET là đo realtime |
+| P10 | Mở hai trình duyệt cho quản lý hiện tại và nhân viên: nộp/đổi trạng thái một việc; mở chuông và đánh dấu đã đọc; thử chat trong nhóm và bài viết có @nhắc | Người liên quan nhận tin và đường dẫn đúng, đọc tin đồng bộ. Chat riêng không hiện cho người ngoài cuộc, kể cả HR; ghi chú riêng chỉ được chia sẻ theo quyền. Ghi thời gian chờ thực tế, không coi benchmark GET là đo realtime |
 | P11 | Hai phiên cùng mở một việc; phiên thứ nhất thay trạng thái, phiên thứ hai gửi bản cũ | Bản cũ bị yêu cầu đọc lại, không ghi đè; nội dung nhập được giữ. Thử lại không tạo hai quyết định |
 | P12 | Đối chiếu lịch kỳ, bước công bố căn cứ và chốt theo [Phase 14](phase-14-huong-dan.vi.md) | Trong cửa sổ nhập số, không giả thành đã qua xác minh/chốt. Khi đến lịch, nhân viên có ít nhất 72 giờ phản hồi sau công bố; HR chỉ chốt khi hết hạn và hết câu hỏi chưa trả lời |
 
@@ -77,6 +82,8 @@ apps/api/.venv/Scripts/python.exe scripts/phase15d_benchmark.py
 Chỉ nhắm stack riêng 13119 có nhãn/marker đúng, kiểm tra quyền và dữ liệu trước khi đo. Cùng tập request chạy ở 1/4/8 đồng thời, đăng nhập/warm-up ngoài thời gian đo. Log tổng hợp tại `.superpowers/phase15d/benchmark.json`; không lưu cookie/khóa. Có fingerprint dữ liệu nghiệp vụ trước/sau; auth, audit và thông báo được tách vì đăng nhập/worker có ghi hợp lệ. Nếu báo lỗi hoặc vượt mục tiêu, giữ nguyên kết quả để điều tra, không hạ ngưỡng sau khi xem số.
 
 Số đo này không bao gồm thao tác người dùng, render UI, mạng Internet, SSE hoặc Gemini. Không chạy trên bản chính để lấy thành tích.
+
+Công cụ giữ URL/cookie/Origin `localhost`, nhưng kết nối TCP trực tiếp IPv4 `127.0.0.1`, đúng địa chỉ Docker bind. Lượt đầu dùng phân giải mặc định trên Windows bị chờ thử `::1` khoảng 2 giây rồi mới sang IPv4; kết quả vượt ngưỡng đó vẫn được giữ trong [báo cáo](phase-15d-report.vi.md). Đây là cách đo đường truyền cục bộ có kiểm soát; tốc độ khi mở trình duyệt còn phải ghi riêng vào phiếu thử.
 
 ## 5. Phiếu ghi nhận người thử
 

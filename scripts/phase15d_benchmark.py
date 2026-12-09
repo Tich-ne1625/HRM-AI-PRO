@@ -6,19 +6,27 @@ timed. Every concurrency level receives the same requests. Cookies stay in memor
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 import platform
+import socket
 import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from http.client import HTTPException
+from http.client import HTTPConnection, HTTPException
 from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import (
+    HTTPCookieProcessor,
+    HTTPHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "http://localhost:13119"
@@ -71,11 +79,24 @@ engine.dispose()
     return json.loads(command([*COMPOSE, "exec", "-T", "api", "python", "-"], source))
 
 
+class PilotConnection(HTTPConnection):
+    def connect(self):
+        # Docker binds this fixture on IPv4. Keep the real localhost origin/cookie
+        # semantics, excluding Windows' failed ::1 connection before IPv4 fallback.
+        assert self.host == "localhost" and self.port == 13119
+        self.sock = socket.create_connection(("127.0.0.1", 13119), timeout=self.timeout)
+
+
+class PilotHandler(HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(PilotConnection, req)
+
+
 def opener(cookies=()):
     jar = CookieJar()
     for cookie in cookies:
         jar.set_cookie(copy.copy(cookie))
-    return build_opener(HTTPCookieProcessor(jar)), jar
+    return build_opener(ProxyHandler({}), PilotHandler(), HTTPCookieProcessor(jar)), jar
 
 
 def request(client, path, body=None):
@@ -120,10 +141,25 @@ def main():
         == "insighthr-phase15d-acceptance"
     )
     initial = probe()
+    worker = command([*COMPOSE, "ps", "-q", "reminders"])
+    assert (
+        worker
+        and command(
+            [
+                "docker",
+                "inspect",
+                worker,
+                "--format",
+                "{{.State.Status}} {{.State.Health.Status}}",
+            ]
+        )
+        == "running healthy"
+    ), "Pilot reminder worker must be healthy for this baseline"
     sessions, clients = {}, {}
     for role, account in (
         ("hr", "hr"),
         ("manager", "care.manager"),
+        ("large_manager", "tech.manager"),
         ("employee", "care01"),
         ("other", "tech01"),
         ("admin", "admin"),
@@ -147,6 +183,9 @@ def main():
     work = get("employee", "/api/v1/work-management/items")["items"][0]
     plan_id = work["plan_id"]
     other = get("other", "/api/v1/work-management/items")["items"][0]["plan_id"]
+    pages = [get("hr", f"/api/v1/employees?page={page}") for page in (1, 2, 3)]
+    assert all(page["total"] == 60 and len(page["items"]) == 20 for page in pages)
+    assert len({row["id"] for page in pages for row in page["items"]}) == 60
     for role in ("manager", "employee"):
         get(role, f"/api/v1/work-management/plans/{other}", 404)
     get("hr", f"/api/v1/progress/plans/{plan_id}/goals", 404)
@@ -159,6 +198,8 @@ def main():
         ("manager", "items", "/api/v1/work-management/items"),
         ("manager", "participants", "/api/v1/work-management/participants"),
         ("manager", "tasks", "/api/v1/notifications/tasks"),
+        ("large_manager", "items", "/api/v1/work-management/items"),
+        ("large_manager", "participants", "/api/v1/work-management/participants"),
         ("employee", "items", "/api/v1/work-management/items"),
         ("employee", "goals", f"/api/v1/progress/plans/{plan_id}/goals"),
         ("employee", "checkins", f"/api/v1/checkins?plan_id={plan_id}"),
@@ -228,16 +269,34 @@ def main():
     report = {
         "time_utc": datetime.now(UTC).isoformat(),
         "source_sha": command(["git", "rev-parse", "HEAD"]),
+        "benchmark_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "host": platform.platform(),
         "docker_memory_bytes": memory,
+        "docker_cpus": int(command(["docker", "info", "--format", "{{.NCPU}}"])),
+        "running_containers": len(command(["docker", "ps", "-q"]).splitlines()),
         "schema": before["head"],
         "profiles": 60,
         "departments": 8,
         "participants": 52,
         "scope_denials_passed": 4,
         "method": "real HTTP through Next.js proxy; nearest-rank percentiles; client queue wait excluded",
+        "transport": "IPv4 loopback, localhost origin/cookies, no system proxy or IPv6 fallback",
         "warmup_and_login_excluded": True,
         "business_tables_preserved": len(before["tables"]),
+        "business_fingerprint": hashlib.sha256(
+            json.dumps(before["tables"], sort_keys=True).encode()
+        ).hexdigest(),
+        "fixture_counts": {
+            name: before["tables"][name]["count"]
+            for name in (
+                "employees",
+                "work_plans",
+                "work_items",
+                "measurements",
+                "feedback_assignments",
+                "manager_handovers",
+            )
+        },
         "background_reminders": "running independently; auth/audit/notifications excluded from business fingerprints",
         "provider_calls": 0,
         "runs": runs,
