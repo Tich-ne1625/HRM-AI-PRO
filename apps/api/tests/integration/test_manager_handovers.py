@@ -407,6 +407,13 @@ def test_support_owner_and_reviewer_follow_the_receiving_manager(flow):
                 flow["world"].users["other"],
                 flow["world"].users["alice"],
             }
+    # A valid handover is not a reusable permission to rewrite shared history.
+    for statement in (
+        "UPDATE checkin_actions SET body='rewritten', version=version+1",
+        "UPDATE checkin_actions SET owner_id=reviewer_id, reviewer_id=owner_id, version=version+1",
+    ):
+        with flow["world"].engine.begin() as connection, pytest.raises(IntegrityError):
+            connection.execute(text(statement))
 
 
 def test_inactive_outgoing_manager_can_be_replaced_without_rewriting_finalized_rows(flow):
@@ -446,6 +453,23 @@ def test_receipt_is_not_a_permission_for_unrelated_users(flow):
         assert flow["world"].client(actor).get(
             f"/api/v1/employees/manager-handovers/{receipt['id']}"
         ).status_code in {403, 404}
+
+
+@pytest.mark.parametrize("change", ["demoted", "inactive_employee"])
+def test_manager_history_requires_current_operational_role(flow, change):
+    activate(flow)
+    receipt = ok(handover(flow)[0])
+    with Session(flow["world"].engine) as session, session.begin():
+        if change == "demoted":
+            session.get(User, UUID(flow["world"].users["other"])).role = "EMPLOYEE"
+        else:
+            session.get(
+                Employee, UUID(flow["world"].employees["other"])
+            ).employment_status = "INACTIVE"
+    current = flow["world"].client("other")
+    assert current.get(route(flow)).status_code == 404
+    # A personal receipt remains readable, but grants no organization-history scope.
+    assert current.get(f"/api/v1/employees/manager-handovers/{receipt['id']}").status_code == 200
 
 
 def test_empty_migration_roundtrip_preserves_old_rows_and_guard_keeps_handover(flow):

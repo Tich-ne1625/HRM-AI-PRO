@@ -494,7 +494,13 @@ class HandoverService:
                 or actor.role == UserRole.ADMIN
                 or (
                     actor.role != UserRole.HR
-                    and actor.id not in {employee.user_id, manager.user_id if manager else None}
+                    and actor.id != employee.user_id
+                    and not (
+                        manager
+                        and manager.user_id == actor.id
+                        and manager.employment_status == "ACTIVE"
+                        and actor.role == UserRole.MANAGER
+                    )
                 )
             ):
                 fail("employee_not_found", "Employee not found", 404)
