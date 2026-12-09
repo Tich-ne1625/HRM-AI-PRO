@@ -176,6 +176,64 @@ class WorkDeadlineRequest(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class GoalAmendment(Base):
+    __tablename__ = "work_goal_amendments"
+    __table_args__ = (
+        UniqueConstraint("requested_by", "client_request_id", name="uq_goal_amendment_client"),
+        UniqueConstraint("plan_id", "base_version", name="uq_goal_amendment_version"),
+        Index(
+            "uq_goal_amendment_pending",
+            "plan_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING'"),
+        ),
+        CheckConstraint(
+            "base_version >= 1 AND base_measurement_version >= 0", name="ck_goal_amendment_versions"
+        ),
+        CheckConstraint(
+            "requested_by <> recipient_id AND length(btrim(reason)) > 0",
+            name="ck_goal_amendment_actors",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(before_terms) = 'array' AND jsonb_typeof(after_terms) = 'array' "
+            "AND jsonb_array_length(before_terms) BETWEEN 1 AND 30 "
+            "AND jsonb_array_length(before_terms) = jsonb_array_length(after_terms) "
+            "AND jsonb_typeof(proposed_impact) = 'object'",
+            name="ck_goal_amendment_payload",
+        ),
+        CheckConstraint(
+            "(status = 'PENDING' AND resolved_by IS NULL AND resolved_at IS NULL "
+            "AND decision_reason IS NULL) OR (status IN ('ACCEPTED','REJECTED','WITHDRAWN') "
+            "AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL "
+            "AND decision_reason IS NOT NULL AND length(btrim(decision_reason)) > 0)",
+            name="ck_goal_amendment_resolution",
+        ),
+        CheckConstraint(
+            "(status = 'ACCEPTED' AND accepted_impact IS NOT NULL "
+            "AND jsonb_typeof(accepted_impact) = 'object') OR "
+            "(status <> 'ACCEPTED' AND accepted_impact IS NULL)",
+            name="ck_goal_amendment_impact",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    plan_id: Mapped[UUID] = mapped_column(ForeignKey("work_plans.id"))
+    client_request_id: Mapped[UUID]
+    base_version: Mapped[int]
+    base_measurement_version: Mapped[int]
+    requested_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    recipient_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    before_terms: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    after_terms: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    proposed_impact: Mapped[dict[str, object]] = mapped_column(JSONB)
+    accepted_impact: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
+    reason: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="PENDING", server_default="PENDING")
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    decision_reason: Mapped[str | None] = mapped_column(Text)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class WorkEvent(Base):
     __tablename__ = "work_events"
     __table_args__ = (
@@ -186,7 +244,8 @@ class WorkEvent(Base):
             "'plan_acknowledge','plan_comment','created','publish','start','update',"
             "'block','unblock','submit','return','accept','cancel','reopen','comment',"
             "'request_change','deadline_request','deadline_approve','deadline_reject',"
-            "'deadline_withdraw')",
+            "'deadline_withdraw','goal_change_request','goal_change_accept',"
+            "'goal_change_reject','goal_change_withdraw')",
             name="ck_work_events_kind",
         ),
         UniqueConstraint("actor_id", "client_request_id", name="uq_work_events_request"),

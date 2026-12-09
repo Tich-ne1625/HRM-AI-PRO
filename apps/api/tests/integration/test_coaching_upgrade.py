@@ -21,8 +21,9 @@ from .conftest import ALEMBIC_INI
 
 def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     config = Config(str(ALEMBIC_INI))
-    command.downgrade(config, "20261125_0012")
     assert seed_progress_demo(auth_engine)
+    # Build the fixture with the current service before removing later empty tables.
+    command.downgrade(config, "20261125_0012")
     tables = sorted(set(inspect(auth_engine).get_table_names()) - {"alembic_version"})
 
     def fingerprint():
@@ -40,7 +41,7 @@ def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     command.upgrade(config, "head")
     assert fingerprint() == before
     with auth_engine.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261206_0015"
+        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0016"
         assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
         assert c.scalar(text("SELECT count(*) FROM coaching_threads")) == 0
     command.downgrade(config, "20261125_0012")

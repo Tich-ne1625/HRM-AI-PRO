@@ -8,6 +8,12 @@ from app.core.database import get_db_session
 from app.core.policies import AuthContext, get_auth_context
 from app.modules.auth.router import require_csrf, require_same_origin
 from app.modules.work_management.deadlines import DeadlineService
+from app.modules.work_management.goal_amendments import GoalAmendmentService
+from app.modules.work_management.goal_schemas import (
+    GoalDecisionInput,
+    GoalPreviewInput,
+    GoalRequestInput,
+)
 from app.modules.work_management.schemas import (
     DeadlineDecisionInput,
     DeadlineRequestInput,
@@ -22,6 +28,42 @@ router = APIRouter(prefix="/api/v1/work-management", tags=["work-management"])
 Actor = Annotated[AuthContext, Depends(get_auth_context)]
 Database = Annotated[Session, Depends(get_db_session)]
 Page = Annotated[int, Query(ge=1, le=10000)]
+
+
+@router.get("/plans/{identifier}/goal-amendments")
+def goal_amendments(
+    identifier: UUID, context: Actor, session: Database, page: Page = 1
+) -> dict[str, Any]:
+    return GoalAmendmentService(session).list_requests(context.user, identifier, page)
+
+
+@router.post(
+    "/plans/{identifier}/goal-amendments/preview", dependencies=[Depends(require_same_origin)]
+)
+def preview_goals(
+    identifier: UUID, data: GoalPreviewInput, context: Actor, session: Database, request: Request
+) -> dict[str, Any]:
+    return GoalAmendmentService(session).preview(
+        context, lambda row: require_csrf(request, row), identifier, data
+    )
+
+
+@router.post("/plans/{identifier}/goal-amendments", dependencies=[Depends(require_same_origin)])
+def propose_goals(
+    identifier: UUID, data: GoalRequestInput, context: Actor, session: Database, request: Request
+) -> dict[str, Any]:
+    return GoalAmendmentService(session).request(
+        context, lambda row: require_csrf(request, row), identifier, data, request.state.request_id
+    )
+
+
+@router.post("/plans/{identifier}/goal-decisions", dependencies=[Depends(require_same_origin)])
+def decide_goals(
+    identifier: UUID, data: GoalDecisionInput, context: Actor, session: Database, request: Request
+) -> dict[str, Any]:
+    return GoalAmendmentService(session).decide(
+        context, lambda row: require_csrf(request, row), identifier, data, request.state.request_id
+    )
 
 
 @router.get("/items/{identifier}/deadline-requests")

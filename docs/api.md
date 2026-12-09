@@ -387,6 +387,8 @@ All writes require same-origin and family-bound CSRF; all content is plain text.
 
 ## Phase 15B1 — work deadline extensions
 
+The following milestone is retained for deadline requests. Current goal-amendment endpoints are described below.
+
 Authenticated `/api/v1/work-management/items/{id}` endpoints reuse the work owner/current direct manager scope; HR/ADMIN and unrelated staff receive 404.
 
 | Method/suffix | Behavior |
@@ -396,3 +398,11 @@ Authenticated `/api/v1/work-management/items/{id}` endpoints reuse the work owne
 | POST `/deadline-decisions` | `{client_request_id,expected_version,request_id,action,reason}`; action approve/reject by assigned current manager, withdraw by requester |
 
 Writes require exact Origin/session-bound CSRF and strict version/replay checks. Matching replay creates no duplicate event or notification; changed payload under an existing request key returns 409. Only active CONTINUOUS, approved/acknowledged plans, operational owner/reviewer pairs and unfinished work before input cutoff are eligible. Extensions must remain future when approved, follow the effective deadline and fall within the cycle's local calendar dates. Pending requests do not suspend work. Approval updates only work due_at/version; request, decision, event, audit and notification commit together. See [full rules](phase-15b-deadline-contract.vi.md) and [usage](phase-15b-huong-dan.vi.md).
+
+## Phase 15B2 ? consented whole-cycle goal amendments
+
+`GET /api/v1/work-management/plans/{id}/goal-amendments?page=1` returns bounded history (20/page), current plan/measurement versions and server-authorized actions. Manager and employee are scoped to their current direct relationship; HR/Admin cannot read this private history.
+
+`POST .../goal-amendments/preview` requires expected_version and expected_measurement_version plus either all current goal_id/target/weight strings with a reason, or request_id for reviewing an existing proposal. It creates no domain event. The response contains verified actuals, before/after terms, exact-arithmetic KPI impact and a preview_hash; incomplete goals keep the total null.
+
+`POST .../goal-amendments` requires manager authority, a client_request_id and the matching preview_hash. `POST .../goal-decisions` accepts request_id, action (accept/reject/withdraw), reason, expected versions and client_request_id; accept additionally requires a fresh matching preview_hash. Same-origin CSRF applies to all POSTs, including preview. Replays are safe; conflicting payloads, stale sources and closed windows are rejected. Only acceptance updates effective whole-cycle targets/weights and creates a new progress snapshot. Original WorkGoal/MetricRule rows and historical snapshots are unchanged. See the [contract](phase-15b2-goal-amendments-contract.vi.md) and [guide](phase-15b2-huong-dan.vi.md).

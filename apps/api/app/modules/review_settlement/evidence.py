@@ -26,7 +26,8 @@ from app.modules.review_settlement.models import (
     SettlementReview,
 )
 from app.modules.settings.schemas import ScoringPolicy
-from app.modules.work_management.models import WorkGoal, WorkItem, WorkPlan
+from app.modules.work_management.goal_terms import specifications as effective_specifications
+from app.modules.work_management.models import WorkItem, WorkPlan
 
 
 def collect(
@@ -44,11 +45,9 @@ def collect(
         )
     snapshot = ProgressService(session).snapshot_data(plan)
     known_at = snapshot.pop("known_at")
-    specifications: dict[str, dict[str, Any]] = {
-        str(g.id): g.specification
-        for g in session.scalars(
-            select(WorkGoal).where(WorkGoal.plan_id == plan.id, WorkGoal.revision == plan.revision)
-        )
+    specifications = {
+        str(identifier): spec
+        for identifier, spec in effective_specifications(session, plan).items()
     }
     issues: list[dict[str, Any]] = []
     try:

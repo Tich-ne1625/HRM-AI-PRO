@@ -49,6 +49,7 @@ def drop_test_tables(engine: Engine) -> None:
             "metric_rules",
             "work_events",
             "work_deadline_requests",
+            "work_goal_amendments",
             "work_submissions",
             "work_items",
             "work_goals",

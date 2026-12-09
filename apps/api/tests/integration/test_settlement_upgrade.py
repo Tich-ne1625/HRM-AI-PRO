@@ -12,8 +12,8 @@ from .conftest import ALEMBIC_INI
 
 def test_phase14_upgrade_and_downgrade_preserve_all_existing_columns(auth_engine):
     config = Config(str(ALEMBIC_INI))
-    command.downgrade(config, "20261201_0013")
     assert seed_coaching_demo(auth_engine)
+    command.downgrade(config, "20261201_0013")
     tables = sorted(set(inspect(auth_engine).get_table_names()) - {"alembic_version"})
 
     def fingerprint():

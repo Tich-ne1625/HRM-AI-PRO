@@ -23,11 +23,11 @@ from app.modules.progress.models import (
 from app.modules.progress.service import ProgressService
 from app.modules.review_cycles.models import CycleParticipant, ReviewCycle, WorkflowMode
 from app.modules.users.models import User, UserRole
+from app.modules.work_management.goal_terms import specifications as effective_specifications
 from app.modules.work_management.models import (
     EvidenceSubmission,
     PlanRevision,
     WorkEvent,
-    WorkGoal,
     WorkItem,
     WorkPlan,
 )
@@ -270,13 +270,9 @@ class ContextBuilder:
                 },
             )
             snapshot = ProgressService(self.session).snapshot_data(plan)
-            specifications: dict[str, dict[str, Any]] = {
-                str(g.id): g.specification
-                for g in self.session.scalars(
-                    select(WorkGoal).where(
-                        WorkGoal.plan_id == plan.id, WorkGoal.revision == plan.revision
-                    )
-                )
+            specifications = {
+                str(identifier): spec
+                for identifier, spec in effective_specifications(self.session, plan).items()
             }
             for goal in snapshot["goals"]:
                 # The exact aggregate uses all effective sources; text sent to Gemini
@@ -284,7 +280,7 @@ class ContextBuilder:
                 add(
                     "goal",
                     UUID(goal["goal_id"]),
-                    goal["rule_hash"],
+                    goal.get("goal_terms_hash", goal["rule_hash"]),
                     {
                         "name": clean(goal["name"]),
                         "baseline": specifications[goal["goal_id"]].get("baseline"),
@@ -302,6 +298,11 @@ class ContextBuilder:
                         "method": goal["method"],
                         "unit": clean(goal["unit"]),
                         "target": goal["target"],
+                        **(
+                            {"weight": specifications[goal["goal_id"]]["weight"]}
+                            if "goal_terms_hash" in goal
+                            else {}
+                        ),
                         "actual": goal["actual"],
                         "data_status": goal["data_status"],
                         "source_count": goal["source_count"],

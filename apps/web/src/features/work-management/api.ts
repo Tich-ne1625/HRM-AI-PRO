@@ -30,6 +30,8 @@ export interface Goal {
   definition: { code: string; name: string; direction: string; unit: string };
 }
 export interface Plan {
+  measurement_version?: number;
+  goal_terms_adjusted?: boolean;
   id: string; participant_id: string; version: number; revision: number; status: string;
   acknowledged_revision: number | null; objective: string; employee_name: string;
   cycle_id: string; cycle_name: string; cycle_status: string; start_date: string; end_date: string;
@@ -45,6 +47,25 @@ export interface Work {
   submission_total?: number;
 }
 export interface WorkEvent { id: string; kind: string; body: string; actor: string; revision: number; created_at: string }
+export interface GoalTerms { goal_id: string; target: string; weight: string }
+export interface GoalImpact {
+  preview_hash: string; plan_version: number; measurement_version: number;
+  before_kpi_score: string | null; after_kpi_score: string | null;
+  before_terms: GoalTerms[]; after_terms: GoalTerms[]; reason: string;
+  goals: {goal_id: string; name: string; unit: string; direction: string; actual: string | null; source_count: number;
+    before_target: string; after_target: string; before_weight: string; after_weight: string;
+    before: {weighted_score: string} | null; after: {weighted_score: string} | null}[];
+}
+export interface GoalAmendment {
+  id: string; status: "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+  reason: string; created_at: string; requester: string; recipient: string; resolver: string | null;
+  proposed_impact: GoalImpact; accepted_impact: GoalImpact | null;
+  before_terms: GoalTerms[]; after_terms: GoalTerms[];
+  decision_reason: string | null; resolved_at: string | null; actions: string[];
+}
+export interface GoalAmendmentPage extends Page<GoalAmendment> {
+  version: number; measurement_version: number; can_propose: boolean; actionable: boolean;
+}
 export interface DeadlineRequest {
   id: string; from_due_at: string; to_due_at: string; reason: string; requested_at: string;
   status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
@@ -59,6 +80,7 @@ const base = "/api/v1/work-management";
 const params = (values: Record<string, string | number | undefined>) => new URLSearchParams(
   Object.entries(values).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
 export const workApi = {
+  goalAmendments: (id: string, page = 1) => apiFetch<GoalAmendmentPage>(`/api/v1/work-management/plans/${id}/goal-amendments?page=${page}`),
   participants: (page: number, cycle?: string) => apiFetch<Page<WorkParticipant>>(`${base}/participants?${params({page, cycle_id: cycle})}`),
   definitions: (page: number, q: string) => apiFetch<Page<Definition>>(`${base}/definitions?${params({page, q})}`),
   plan: (id: string) => apiFetch<Plan>(`${base}/plans/${id}`),

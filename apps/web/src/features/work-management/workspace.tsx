@@ -12,6 +12,7 @@ import { actionLabel, statusLabel, workApi, type Plan, type Work, type WorkParti
 import { CoachingHost, CoachingButton } from "../coaching/entry";
 import { WorkFields } from "./work-fields";
 import { PlanEditor } from "./plan-editor";
+import { GoalAmendmentPanel } from "./goal-amendment-panel";
 import { HRProgress, ProgressWorkspace } from "../progress/workspace";
 
 const tabs = ["Nội dung", "Tiến trình & bằng chứng", "Trao đổi", "Lịch sử"];
@@ -31,6 +32,12 @@ export function WorkError({error, reload}: {error: Error | null; reload?: () => 
     deadline_change_unavailable: "Cửa sổ gia hạn đã khóa hoặc đề nghị đã được xử lý. Hãy tải lại để xem trạng thái mới.",
     deadline_request_pending: "Đã có một đề nghị chờ xử lý. Hãy xem hoặc rút đề nghị đó trước.",
     deadline_source_changed: "Hạn hiện hành đã thay đổi. Hãy kiểm tra lại trước khi gửi.",
+    goal_change_preview_stale: "Kế hoạch, số đo hoặc nội dung đề nghị đã thay đổi. Hãy xem trước lại trước khi xác nhận.",
+    goal_change_unavailable: "Hiện không thể điều chỉnh mục tiêu do thời hạn, trạng thái hoặc quyền đã thay đổi.",
+    goal_change_pending: "Kế hoạch đã có một đề nghị chờ. Hãy xử lý hoặc rút đề nghị đó trước.",
+    invalid_goal_change: "Giữ nguyên danh sách KPI, nhập chỉ tiêu hợp lệ và tổng trọng số đúng 100%.",
+    goal_change_noop: "Cần thay đổi ít nhất một chỉ tiêu hoặc trọng số so với hiện tại.",
+    goal_change_source_limit: "Số nguồn vượt giới hạn xem trước. Liên hệ người quản trị để kiểm tra phạm vi.",
     duplicate_work_source: "Mã nguồn này đã có công việc. Chọn mã hồ sơ khác.",
     workflow_cutoff: "Đã qua hạn thực hiện bước này. Liên hệ HR để xử lý theo quy trình.",
     forbidden: "Bạn không còn quyền thực hiện bước này.",
@@ -127,7 +134,8 @@ function PlanContent({plan, dirty}: {plan: Plan; dirty: DraftDirty}) {
       <div className="work-goals">{plan.goals.map((goal) => <article className="work-card" key={goal.id}><h4>{goal.definition.name} · {goal.weight}%</h4><p>Ban đầu: {goal.baseline} → Mục tiêu: {goal.target} {goal.definition.unit}</p><dl><dt>Cách tổng hợp</dt><dd>{{SUM: "Tổng số phát sinh", LAST: "Giá trị chốt gần nhất", RATIO: "Tỷ lệ từ tổng tử / tổng mẫu", MILESTONE: "Mốc hoàn thành"}[goal.method]}</dd><dt>Nguồn đo</dt><dd>{goal.source}</dd><dt>Chuẩn nghiệm thu</dt><dd>{goal.acceptance}</dd></dl>{goal.method === "RATIO" && <p>Tử: {goal.numerator}<br />Mẫu: {goal.denominator}</p>}{goal.milestones.map((m) => <p key={m.title}>{m.title}: {m.weight}%</p>)}</article>)}</div>
       {plan.actions.includes("edit") && !editing && <button className="secondary" onClick={() => setEditing(true)}>Chỉnh sửa kế hoạch</button>}
       <div hidden={!editing}>{editing && <PlanEditor initial={plan} participant={plan.participant_id} dirty={dirty} done={() => {dirty(false); setEditing(false);}} />}</div>
-      {!editing && <ActionForm kind="plan" plan={plan} dirty={dirty} />}
+      {!editing && plan.actions.some((action) => !["edit", "comment"].includes(action)) && <ActionForm kind="plan" plan={plan} dirty={dirty} />}
+      {user?.role !== "HR" && plan.cycle_status !== "DRAFT" && <GoalAmendmentPanel key={plan.id} plan={plan} dirty={dirty} />}
     </Panel>
     <Panel index={1} active={active}><h3>Công việc gắn với kế hoạch</h3><p>Đầu ra được quản lý nghiệm thu. Dữ liệu công việc chưa tạo actual hoặc điểm KPI ở bước này.</p>{plan.can_create_work && <>{!creating && <button onClick={() => setCreating(true)}>{plan.is_manager ? "Giao công việc" : "Đề xuất công việc"}</button>}<div hidden={!creating}>{creating && <WorkForm plan={plan} dirty={dirty} done={() => {dirty(false); setCreating(false);}} />}</div></>}{!plan.can_create_work && <p>Chờ kỳ được kích hoạt và kế hoạch được xác nhận.</p>}</Panel>
     <Panel index={2} active={active}><h3>Trao đổi về mục tiêu</h3><ActionForm kind="plan" plan={plan} dirty={dirty} discussion /><History plan={plan.id} discussion /></Panel>

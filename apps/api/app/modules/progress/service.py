@@ -32,6 +32,7 @@ from app.modules.progress.models import (
 from app.modules.progress.schemas import MeasurementCommand, MeasurementDraft
 from app.modules.review_cycles.models import CycleParticipant, CycleStatus, ReviewCycle
 from app.modules.users.models import User, UserRole
+from app.modules.work_management.goal_terms import resolved_specifications, specifications
 from app.modules.work_management.models import (
     EvidenceSubmission,
     WorkEvent,
@@ -668,9 +669,10 @@ class ProgressService:
                     },
                 }
             )
+        effective, amendment_id = resolved_specifications(self.session, plan)
         values = []
         for goal in goals:
-            spec: dict[str, Any] = goal.specification
+            spec: dict[str, Any] = effective[goal.id]
             lines = sources.get(goal.id, [])
             try:
                 validate_rule(spec)
@@ -687,7 +689,16 @@ class ProgressService:
                     "unit": spec["definition"]["unit"],
                     "method": spec["method"],
                     "target": spec["target"],
-                    "rule_hash": digest(spec),
+                    "rule_hash": digest(goal.specification),
+                    **(
+                        {
+                            "goal_terms_hash": digest(
+                                {"specification": spec, "amendment_id": str(amendment_id)}
+                            )
+                        }
+                        if amendment_id
+                        else {}
+                    ),
                     "sources": lines,
                     **result,
                 }
@@ -701,6 +712,7 @@ class ProgressService:
                 "timezone": cycle.workflow_schedule["timezone"],
             },
             "plan_revision": plan.revision,
+            **({"goal_amendment_id": str(amendment_id)} if amendment_id else {}),
             "version": plan.measurement_version,
             "known_at": datetime.now(UTC).isoformat(),
             "goals": values,
@@ -764,12 +776,8 @@ class ProgressService:
                 first = datetime.combine(from_date, time.min, zone)
                 last = datetime.combine(to_date + timedelta(days=1), time.min, zone)
                 specs_by_id = {
-                    str(g.id): g.specification
-                    for g in self.session.scalars(
-                        select(WorkGoal).where(
-                            WorkGoal.plan_id == plan.id, WorkGoal.revision == plan.revision
-                        )
-                    )
+                    str(identifier): spec
+                    for identifier, spec in specifications(self.session, plan).items()
                 }
                 filtered = []
                 for g in data["goals"]:
@@ -801,12 +809,8 @@ class ProgressService:
                 )
             }
             specs = {
-                str(g.id): g.specification
-                for g in self.session.scalars(
-                    select(WorkGoal).where(
-                        WorkGoal.plan_id == plan.id, WorkGoal.revision == plan.revision
-                    )
-                )
+                str(identifier): spec
+                for identifier, spec in specifications(self.session, plan).items()
             }
             manager = self.repo.manager(employee)
             return {

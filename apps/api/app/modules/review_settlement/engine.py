@@ -27,6 +27,28 @@ def actual_of(item: dict[str, Any]) -> Fraction:
     return value
 
 
+def score_goal(item: dict[str, Any], cap: Fraction | None) -> tuple[Fraction, dict[str, Any]]:
+    actual = actual_of(item)
+    target, weight = Fraction(str(item["target"])), Fraction(str(item["weight"]))
+    if not 0 < target <= 10**12 or not 0 < weight <= 100:
+        raise ValueError("Invalid target or weight")
+    direction = item["direction"]
+    if direction == "HIGHER_IS_BETTER":
+        raw = actual / target * 100
+    elif direction == "LOWER_IS_BETTER" and cap is not None:
+        raw = target / actual * 100 if actual else cap
+    else:
+        raise ValueError("Invalid direction or missing finite cap")
+    normalized = min(raw, cap) if cap is not None else raw
+    contribution = normalized * weight / 100
+    return contribution, {
+        "goal_id": item["goal_id"],
+        "raw_score": money(raw),
+        "normalized_score": money(normalized),
+        "weighted_score": money(contribution),
+    }
+
+
 def compute(
     items: list[dict[str, Any]], ratings: list[int], policy: dict[str, Any]
 ) -> dict[str, Any]:
@@ -39,29 +61,10 @@ def compute(
     total, weights = Fraction(0), Fraction(0)
     lines = []
     for item in items:
-        actual = actual_of(item)
-        target, weight = Fraction(str(item["target"])), Fraction(str(item["weight"]))
-        if not 0 < target <= 10**12 or not 0 < weight <= 100:
-            raise ValueError("Invalid target or weight")
-        direction = item["direction"]
-        if direction == "HIGHER_IS_BETTER":
-            raw = actual / target * 100
-        elif direction == "LOWER_IS_BETTER" and cap is not None:
-            raw = target / actual * 100 if actual else cap
-        else:
-            raise ValueError("Invalid direction or missing finite cap")
-        normalized = min(raw, cap) if cap is not None else raw
-        contribution = normalized * weight / 100
+        contribution, line = score_goal(item, cap)
         total += contribution
-        weights += weight
-        lines.append(
-            {
-                "goal_id": item["goal_id"],
-                "raw_score": money(raw),
-                "normalized_score": money(normalized),
-                "weighted_score": money(contribution),
-            }
-        )
+        weights += Fraction(str(item["weight"]))
+        lines.append(line)
     if weights != 100:
         raise ValueError("Goal weights must total exactly 100")
     feedback = Fraction(sum(ratings), len(ratings)) * 20

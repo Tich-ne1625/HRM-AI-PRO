@@ -44,6 +44,7 @@ from app.modules.settings.models import SystemConfig
 from app.modules.users.models import User, UserRole
 from app.modules.work_management.models import (
     EvidenceSubmission,
+    GoalAmendment,
     PlanRevision,
     WorkDeadlineRequest,
     WorkEvent,
@@ -77,6 +78,7 @@ __all__ = [
     "EvidenceSubmission",
     "Feedback",
     "FeedbackAssignment",
+    "GoalAmendment",
     "InternalPost",
     "KPIDefinition",
     "KPIDirection",

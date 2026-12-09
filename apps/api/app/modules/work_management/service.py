@@ -20,6 +20,7 @@ from app.modules.notifications.models import Notification
 from app.modules.organization.repository import OrganizationRepository
 from app.modules.review_cycles.models import CycleParticipant, CycleStatus, ReviewCycle
 from app.modules.users.models import User, UserRole
+from app.modules.work_management.goal_terms import resolved_specifications
 from app.modules.work_management.models import (
     EvidenceSubmission,
     PlanRevision,
@@ -233,6 +234,7 @@ class WorkService:
         manager = self.repo.manager(employee)
         is_manager = bool(manager and manager.id == user.id and employee.user_id != user.id)
         is_owner = employee.user_id == user.id
+        effective, amendment_id = resolved_specifications(self.session, plan)
         operational = self.repo.operational(employee)
         draft = cycle.status == CycleStatus.DRAFT and operational
         actions = []
@@ -253,9 +255,11 @@ class WorkService:
             "id": plan.id,
             "participant_id": plan.participant_id,
             "version": plan.version,
+            "measurement_version": plan.measurement_version,
             "revision": plan.revision,
             "status": plan.status,
             "acknowledged_revision": plan.acknowledged_revision,
+            "goal_terms_adjusted": amendment_id is not None,
             "objective": revision.objective,
             "employee_name": employee.display_name,
             "cycle_id": cycle.id,
@@ -264,7 +268,7 @@ class WorkService:
             "start_date": cycle.start_date,
             "end_date": cycle.end_date,
             "schedule": cycle.workflow_schedule,
-            "goals": [{"id": goal.id, **goal.specification} for goal in goals],
+            "goals": [{"id": goal.id, **effective[goal.id]} for goal in goals],
             "actions": actions,
             "can_create_work": bool(
                 cycle.status == CycleStatus.ACTIVE

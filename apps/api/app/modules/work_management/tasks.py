@@ -7,7 +7,12 @@ from app.modules.employees.models import Employee
 from app.modules.notifications.schemas import WorkItem as Task
 from app.modules.review_cycles.models import CycleParticipant, ReviewCycle
 from app.modules.users.models import User, UserRole
-from app.modules.work_management.models import WorkDeadlineRequest, WorkItem, WorkPlan
+from app.modules.work_management.models import (
+    GoalAmendment,
+    WorkDeadlineRequest,
+    WorkItem,
+    WorkPlan,
+)
 from app.modules.work_management.repository import participant_query
 
 
@@ -126,4 +131,42 @@ def pending_tasks(session: Session, user: User) -> tuple[list[Task], bool]:
                 waiting=user.id != request.reviewer_id,
             )
         )
-    return items, truncated or len(rows) > 20 or len(deadline_rows) > 20
+    amendments = session.execute(
+        select(GoalAmendment, base.c.display_name)
+        .join(WorkPlan, GoalAmendment.plan_id == WorkPlan.id)
+        .join(base, WorkPlan.participant_id == base.c.id)
+        .join(ReviewCycle, base.c.cycle_id == ReviewCycle.id)
+        .join(owner_account, owner_account.id == base.c.user_id)
+        .join(manager_employee, manager_employee.id == base.c.manager_id)
+        .join(manager_account, manager_account.id == manager_employee.user_id)
+        .where(
+            GoalAmendment.status == "PENDING",
+            GoalAmendment.requested_by == manager_account.id,
+            GoalAmendment.recipient_id == base.c.user_id,
+            ReviewCycle.status == "ACTIVE",
+            base.c.finalized_at.is_(None),
+            base.c.employment_status == "ACTIVE",
+            owner_account.is_active,
+            owner_account.role.in_(["EMPLOYEE", "MANAGER"]),
+            manager_employee.employment_status == "ACTIVE",
+            manager_account.is_active,
+            manager_account.role == "MANAGER",
+            WorkPlan.status == "APPROVED",
+            WorkPlan.acknowledged_revision == WorkPlan.revision,
+            datetime.now(UTC)
+            < cast(ReviewCycle.workflow_schedule["input_cutoff_at"].as_string(), DateTime(True)),
+        )
+        .order_by(GoalAmendment.created_at, GoalAmendment.id)
+        .limit(21)
+    ).all()
+    for request, name in amendments[:20]:
+        items.append(
+            Task(
+                id=f"goal-change:{request.id}",
+                title="Xác nhận đề nghị điều chỉnh mục tiêu KPI",
+                detail=f"{name} · xem mục tiêu trước/sau và tác động",
+                href=f"/work-management?plan={request.plan_id}",
+                waiting=user.id != request.recipient_id,
+            )
+        )
+    return items, truncated or len(rows) > 20 or len(deadline_rows) > 20 or len(amendments) > 20
