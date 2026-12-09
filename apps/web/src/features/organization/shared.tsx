@@ -14,6 +14,12 @@ export function OrganizationAccess({ children }: { children: ReactNode }) {
 
 export function organizationError(error: Error | null): string {
   const messages: Record<string, string> = {
+    handover_preview_stale: "Hồ sơ hoặc trách nhiệm vừa đổi. Giữ bản nhập, đọc lại và xem trước một lần nữa.",
+    handover_identity_unavailable: "Cần nhân viên có tài khoản hoạt động và quản lý tiếp nhận có quyền MANAGER. Hãy kiểm tra liên kết tài khoản.",
+    handover_blocked: "Cần xử lý các vấn đề trong bản xem trước trước khi bàn giao.",
+    handover_scope_limit: "Phạm vi bàn giao quá lớn cho một lần xử lý; cần HR đối chiếu lại.",
+    request_id_conflict: "Mã gửi đã dùng cho nội dung khác; đọc lại trước khi gửi đề nghị mới.",
+    handover_not_found: "Không tìm thấy biên nhận trong phạm vi truy cập.",
     active_workflow_handover_required: "Nhân viên đang tham gia kỳ theo tiến trình. Cần quy trình bàn giao trước khi đổi tổ chức hoặc quản lý; liên hệ HR.",
     duplicate_code: "Mã này đã tồn tại.", employee_code_already_exists: "Mã nhân viên đã tồn tại.",
     user_already_linked: "Tài khoản đã liên kết với hồ sơ khác.",

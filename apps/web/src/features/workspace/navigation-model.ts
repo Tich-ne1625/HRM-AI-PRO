@@ -28,6 +28,7 @@ export function navigationPath(path: string): string {
 }
 
 export function workspaceRouteAllowed(role: UserRole, path: string): boolean {
+  if (/^\/manager-handovers\//.test(path)) return role !== "ADMIN";
   if (path === "/work-management") return role !== "ADMIN";
   if (/^\/(admin|settings)(\/|$)/.test(path)) return role === "ADMIN";
   if (/^\/(departments|positions|kpis|feedback-administration)(\/|$)/.test(path)) return role === "HR";

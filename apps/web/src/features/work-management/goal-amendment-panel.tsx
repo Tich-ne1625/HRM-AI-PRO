@@ -54,7 +54,7 @@ export function GoalAmendmentPanel({plan, dirty}: {plan: Plan; dirty: DraftDirty
     <p className="help-text">Quản lý đề nghị, nhân viên xác nhận. Trong lúc chờ vẫn dùng mục tiêu hiện hành; số đo và cách đo được giữ nguyên.</p>
     {plan.goal_terms_adjusted && <p className="help-text">Các chỉ tiêu phía trên là mục tiêu hiệu lực đã được hai bên thống nhất điều chỉnh. Bản kế hoạch gốc được giữ trong Lịch sử; các lần điều chỉnh được ghi riêng dưới đây.</p>}
     {data.items.map((row) => <details className="work-card" key={row.id} open={row.status === "PENDING"}>
-      <summary>{{PENDING: "Chờ nhân viên xác nhận", ACCEPTED: "Đã áp dụng mục tiêu mới", REJECTED: "Nhân viên đã từ chối", WITHDRAWN: "Quản lý đã rút đề nghị"}[row.status]} · {time(row.created_at)}</summary>
+      <summary>{{PENDING: "Chờ nhân viên xác nhận", ACCEPTED: "Đã áp dụng mục tiêu mới", REJECTED: "Nhân viên đã từ chối", WITHDRAWN: "Quản lý đã rút đề nghị", SUPERSEDED: "Dừng đề nghị do bàn giao quản lý"}[row.status]} · {time(row.created_at)}</summary>
       <p className="work-prose">{row.reason}</p><p className="work-prose">Quản lý đề nghị: {row.requester}<br />Nhân viên nhận: {row.recipient}</p>
       <GoalImpactView impact={row.accepted_impact ?? row.proposed_impact} />
       {row.accepted_impact && <details><summary>Tác động lúc quản lý gửi</summary><GoalImpactView impact={row.proposed_impact} /></details>}

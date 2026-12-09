@@ -10,7 +10,7 @@ Ngày lập **06/12/2026**, baseline **`4c86ae6`**, schema lúc lập `20261206_
 | --- | --- | --- |
 | **15A — Nhắc hạn tự động** | Worker riêng tạo thông báo bền vững khi người nhận offline; chống trùng, đúng scope, heartbeat, retry | Đã triển khai và nghiệm thu A0–A5; xem [báo cáo](../../phase-15-report.vi.md) |
 | **15B — Đề nghị thay đổi có hiệu lực** | Gia hạn và thay mục tiêu/trọng số có lịch sử, xem trước và đồng thuận | **15B1 gia hạn đã nghiệm thu**, xem [báo cáo](../../phase-15b-report.vi.md). **15B2 chỉ tiêu/trọng số đã nghiệm thu**, xem [báo cáo mới](../../phase-15b2-report.vi.md). Đổi cách đo cần đặc tả/di trú nguồn riêng, chưa triển khai |
-| **15C — Bàn giao quản lý** | Người bàn giao/nhận, thời điểm hiệu lực, danh sách việc chờ và lịch sử quyền | Chưa code; không mở quyền hội thoại AI/preparation riêng hoặc sửa tác giả lịch sử; cần duyệt chính sách quyền lịch sử |
+| **15C — Bàn giao quản lý** | HR xem trước/xác nhận hiệu lực ngay; chuyển việc chờ và lịch sử dùng chung, biên nhận bất biến | Đã được người dùng chọn chính sách quyền; đang kiểm chứng triển khai theo [kế hoạch riêng](2026-12-09-phase-15c-manager-handover.md) và [báo cáo](../../phase-15c-report.vi.md). Không bàn giao nội dung riêng hoặc sửa tác giả/kết quả đã chốt |
 | **15D — Thử vận hành thực tế** | Kịch bản 60 người, tình huống nghỉ phép/khóa tài khoản, đo hiệu năng và phiên thử người dùng | Chưa tuyên bố pilot; dùng dữ liệu hư cấu và báo số đo thật, không suy ra hiệu quả doanh nghiệp từ test |
 
 Không sửa ngầm target/policy đang ACTIVE, đổi quản lý bằng thao tác tổ chức cũ hoặc mở lại hồ sơ FINALIZED để làm demo. Khi 15B/15C được triển khai phải có contract và nghiệm thu riêng. Các phần này không phải một danh sách phase cố định mới cho toàn dự án.

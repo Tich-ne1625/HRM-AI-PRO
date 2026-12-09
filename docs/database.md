@@ -1,5 +1,7 @@
 # Database design status
 
+Phase 15C migration `20261209_0017` follows 0016. It adds immutable `manager_handovers`, unique HR/client UUID replay protection, and nullable handover references on notifications and pending goal/deadline requests. `SUPERSEDED` is a distinct terminal outcome linked to the exact HR handover; it never applies proposed terms. Support ownership may change only against the matching immutable handover manifest, preserving body/status/deadline and requiring the next version. Old authors, measurements, private content and finalized records are not rewritten. No business rows are backfilled. A populated handover history blocks downgrade. [Contract](phase-15c-handover-contract.vi.md) · [Actual rollout status](phase-15c-report.vi.md).
+
 ## Current head: evidence-based settlement — `20261206_0014`
 
 Parent `20261201_0013`. Adds eight tables: `settlement_reviews`, `settlement_publications`, `settlement_sources`, `settlement_discussions`, `settlement_dispositions`, `settlement_commands`, `reconciliation_cases`, `reconciliation_scopes`. Two parent identity constraints permit composite foreign keys; existing business rows and values are not backfilled or recalculated. Upgrade/downgrade/upgrade preservation is tested with a populated Phase 13 fixture.

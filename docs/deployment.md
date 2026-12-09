@@ -1,5 +1,9 @@
 # Deployment and operations
 
+## Phase 15C release checks
+
+Migration head is `20261209_0017`; see the [actual release report](phase-15c-report.vi.md). `scripts/phase15c_preserve.py before/restore/after` applies specifically to a main stack at 0016: pause reminders, take a fresh dump and fingerprints of every existing column/row, actually restore into the labeled disposable Phase 15C PostgreSQL container, then upgrade and compare before restarting reminders. Keep previous API/web image tags and the backup. Do not seed or reset the main volume. Populated handover history prevents downgrade; restore-based recovery needs an explicit operational decision because later writes must be accounted for. The [fictional demo](phase-15c-huong-dan.vi.md) has a separate volume, port 13109 and Gemini disabled.
+
 ## Phase 15A — durable reminders in Compose
 
 Compose now includes `reminders`, using the API image as UID 10001 with a single PostgreSQL connection, a 192 MB memory cap, no published port and no Gemini/signing secrets. Its loop runs every 300 seconds by default, selects a 24-hour window and delivers at most 100 messages per tick. Optional settings are `REMINDER_INTERVAL_SECONDS` (10–3600), `REMINDER_WINDOW_HOURS` (1–72) and `REMINDER_BATCH_SIZE` (1–200). Heartbeat health checks fail on stale/error ticks; lock contention is a healthy `busy` tick retried later. One-shot command: `docker compose --env-file .env exec reminders python -m app.cli.send_reminders --once`.

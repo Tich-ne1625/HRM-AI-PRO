@@ -1,9 +1,11 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, false, func, select, true
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.modules.employees.handover_models import ManagerHandover
 from app.modules.employees.models import Employee, EmploymentStatus
 from app.modules.feedback.eligibility import historical_candidates, relationship_for
 from app.modules.feedback.models import AssignmentStatus, Feedback, FeedbackAssignment, Relationship
@@ -165,7 +167,7 @@ class FeedbackRepository:
     def eligible_query(
         self, participant: CycleParticipant, relationship: Relationship
     ) -> Select[Employee, User]:
-        snapshot = ParticipantSnapshot.model_validate(participant.snapshot).model_dump(mode="json")
+        snapshot = self.eligibility_snapshot(participant, relationship)
         if relationship != Relationship.PEER:
             candidates = historical_candidates(snapshot, relationship)
             pairs = [(UUID(uid), UUID(eid)) for uid, eid in candidates.items()]
@@ -210,10 +212,39 @@ class FeedbackRepository:
         employee, user = pair
         if not user.is_active:
             raise ApiError(409, "reviewer_inactive", "The historical reviewer account is inactive")
-        snapshot = ParticipantSnapshot.model_validate(participant.snapshot).model_dump(mode="json")
+        snapshot = self.eligibility_snapshot(participant, relationship)
         if relationship_for(snapshot, str(user.id), str(employee.id)) != relationship:
             raise ApiError(409, "reviewer_ineligible", "Reviewer does not match the relationship")
         return employee, user
+
+    def eligibility_snapshot(
+        self, participant: CycleParticipant, relationship: Relationship
+    ) -> dict[str, Any]:
+        snapshot = ParticipantSnapshot.model_validate(participant.snapshot).model_dump(mode="json")
+        cycle = self.session.get(ReviewCycle, participant.cycle_id)
+        if (
+            relationship == Relationship.MANAGER
+            and cycle
+            and cycle.workflow_mode == "CONTINUOUS"
+            and cycle.status != "CLOSED"
+            and participant.finalized_at is None
+        ):
+            current = self.session.scalar(
+                select(Employee.manager_id).where(Employee.id == participant.employee_id)
+            )
+            latest = self.session.scalar(
+                select(ManagerHandover)
+                .where(ManagerHandover.employee_id == participant.employee_id)
+                .order_by(ManagerHandover.effective_at.desc(), ManagerHandover.id.desc())
+                .limit(1)
+            )
+            if latest and latest.new_manager_id == current:
+                snapshot = {
+                    **snapshot,
+                    "manager_id": str(latest.new_manager_id),
+                    "manager_user_id": str(latest.new_manager_user_id),
+                }
+        return snapshot
 
     def options(
         self,

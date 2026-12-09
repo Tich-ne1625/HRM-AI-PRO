@@ -187,7 +187,7 @@ function DeadlinePanel({work, dirty}: {work: Work; dirty: DraftDirty}) {
     <p>Hạn gốc: {date(data.original_due_at)}<br />Hạn hiệu lực: {date(data.effective_due_at)}</p>
     <p className="help-text">Trong lúc chờ, công việc vẫn theo hạn hiệu lực. Gia hạn không xóa lịch sử trễ hạn và không tự đổi điểm KPI.</p>
     {data.items.map((row) => <article className="work-card" key={row.id}>
-      <h4>{{PENDING: "Chờ quyết định", APPROVED: "Đã duyệt gia hạn", REJECTED: "Đã từ chối", WITHDRAWN: "Đã rút đề nghị"}[row.status]}</h4>
+      <h4>{{PENDING: "Chờ quyết định", APPROVED: "Đã duyệt gia hạn", REJECTED: "Đã từ chối", WITHDRAWN: "Đã rút đề nghị", SUPERSEDED: "Dừng đề nghị do bàn giao quản lý"}[row.status]}</h4>
       <p>{date(row.from_due_at)} → {date(row.to_due_at)}</p><p className="work-prose">{row.reason}</p>
       <p className="work-prose">Người đề nghị: {row.requester ?? "Người thực hiện"}<br />Người duyệt: {row.reviewer ?? "Quản lý trực tiếp"}{row.resolver ? <><br />Đã xử lý bởi: {row.resolver}</> : null}</p>
       <small>Gửi lúc {date(row.requested_at)}{new Date(row.requested_at) > new Date(row.from_due_at) ? " · gửi sau hạn trước đó" : ""}</small>

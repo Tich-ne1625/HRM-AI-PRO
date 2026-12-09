@@ -1,5 +1,7 @@
 # InsightHR architecture proposal
 
+Phase 15C adds immediate HR-controlled manager handover under the existing organization write guard. Preview binds the current responsibility manifest; confirmation, organization change, superseded pending requests, reassigned work/support/feedback, audit, notices and SSE signals commit together. Current organization scopes expose shared history to the receiving manager without transferring private coaching/preparation/messages or rewriting authorship and finalized results. The existing employee detail dialog and notification sidebar carry the workflow. See the [approved policy](phase-15c-handover-contract.vi.md), [implementation plan](superpowers/plans/2026-12-09-phase-15c-manager-handover.md) and [actual verification status](phase-15c-report.vi.md).
+
 Phase 15A adds a separate Compose reminder worker using the existing API image, PostgreSQL audit receipts and durable notification inbox/SSE. Its bounded selection uses current roles, task status and workflow cutoffs; receipts, notices and delivery signals commit atomically. It does not invoke AI, change scores or business state, or introduce a migration (head remains `20261206_0014`). The [staged Phase 15 plan](superpowers/plans/2026-12-06-phase-15-operational-workflows.md) separates this delivery from later amendments, manager handover and pilot work.
 
 Date: 2026-10-03  
@@ -31,7 +33,7 @@ InsightHR is a university capstone for employee performance management. The demo
 
 At the initial design on 2026-10-03, the workspace was empty with no existing application architecture to preserve. This proposal established `hrm-ai/`; its current implementation is summarized above.
 
-Scope excludes payroll, attendance, recruitment, CV parsing, microservices, Kafka, Redis, vector databases, and Helm. Internal feed/direct chat and Phases 11–14 work-process management, verified measurements/check-ins, contextual AI coaching and evidence-based CONTINUOUS settlement were added after the initial design. Mid-cycle baseline changes, manager handover and reminder scheduling remain possible later work, without an approved Phase 15 implementation plan. Use fictional data in demos. No external service is required for numeric scoring.
+Scope excludes payroll, attendance, recruitment, CV parsing, microservices, Kafka, Redis, vector databases, and Helm. Internal feed/direct chat and Phases 11–14 work-process management, verified measurements/check-ins, contextual AI coaching and evidence-based CONTINUOUS settlement were added after the initial design. Phase 15A reminders and 15B consented amendments are accepted; 15C handover has its own contract and verification report. Changing measurement methods and a real-world pilot remain deferred. Use fictional data in demos. No external service is required for numeric scoring.
 
 ## 1. Proposed architecture
 

@@ -2,7 +2,7 @@
 
 import { createContext } from "react";
 
-export type DetailLocation = { kind: "cycle" | "employee" | "kpis" | "feedback-summary" | "performance" | "assignment" | "administration"; id: string; cycle: string; href: string };
+export type DetailLocation = { kind: "cycle" | "employee" | "kpis" | "feedback-summary" | "performance" | "assignment" | "administration" | "handover"; id: string; cycle: string; href: string };
 
 export function detailLocation(href: string): DetailLocation | null {
   const url = new URL(href, "http://workspace.local");
@@ -16,6 +16,8 @@ export function detailLocation(href: string): DetailLocation | null {
     return { kind, id: employee[1]!, cycle, href };
   }
   const review = /^\/review-cycles\/([^/]+)$/.exec(path);
+  const handover = /^\/manager-handovers\/([^/]+)$/.exec(path);
+  if (handover) return {kind: "handover", id: handover[1]!, cycle, href};
   if (review) return { kind: "cycle", id: review[1]!, cycle: review[1]!, href };
   const feedback = /^\/feedback\/([^/]+)$/.exec(path);
   if (feedback) return { kind: "assignment", id: feedback[1]!, cycle, href };

@@ -313,13 +313,25 @@ def test_phase15b_upgrade_preserves_all_previous_rows(auth_engine):
     assert seed_progress_demo(auth_engine)
     migration.downgrade(config, "20261206_0014")
     tables = sorted(set(inspect(auth_engine).get_table_names()) - {"alembic_version"})
+    columns = {
+        table: [column["name"] for column in inspect(auth_engine).get_columns(table)]
+        for table in tables
+    }
 
     def fingerprint():
         with auth_engine.connect() as connection:
             rows = {
                 table: sorted(
                     json.dumps(dict(row), sort_keys=True, default=str)
-                    for row in connection.execute(text(f'SELECT * FROM "{table}"')).mappings()
+                    for row in connection.execute(
+                        text(
+                            "SELECT "
+                            + ",".join('"' + column + '"' for column in columns[table])
+                            + ' FROM "'
+                            + str(table)
+                            + '"'
+                        )
+                    ).mappings()
                 )
                 for table in tables
             }
@@ -348,5 +360,5 @@ def test_downgrade_refuses_to_erase_deadline_history(flow):
     with pytest.raises(RuntimeError, match="Keep deadline history"):
         migration.downgrade(Config(str(ALEMBIC_INI)), "20261206_0014")
     with flow["world"].engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0016"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"
         assert connection.scalar(text("SELECT count(*) FROM work_deadline_requests")) == 1

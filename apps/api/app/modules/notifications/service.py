@@ -10,6 +10,7 @@ from app.core.errors import ApiError
 from app.core.policies import AuthContext
 from app.modules.collaboration.models import ChatMessage, InternalPost
 from app.modules.collaboration.service import post_scope
+from app.modules.employees.handover_models import ManagerHandover
 from app.modules.employees.models import Employee
 from app.modules.employees.repository import employee_scope
 from app.modules.feedback.models import AssignmentStatus, FeedbackAssignment
@@ -89,6 +90,19 @@ def visible(user: User) -> ColumnElement[bool]:
         Notification.recipient_role == user.role.value,
         or_(
             and_(
+                Notification.kind == "employee.manager_handover",
+                select(ManagerHandover.id)
+                .where(
+                    ManagerHandover.id == Notification.handover_id,
+                    or_(
+                        ManagerHandover.employee_user_id == user.id,
+                        ManagerHandover.old_manager_user_id == user.id,
+                        ManagerHandover.new_manager_user_id == user.id,
+                    ),
+                )
+                .exists(),
+            ),
+            and_(
                 Notification.kind == "reminder.coordination",
                 literal(user.role == UserRole.HR),
                 select(ReviewCycle.id)
@@ -108,6 +122,16 @@ def visible(user: User) -> ColumnElement[bool]:
 
 
 def present(row: Notification, user: User, subject: str = "", cycle: str = "") -> NotificationView:
+    if row.kind == "employee.manager_handover":
+        return NotificationView(
+            id=row.id,
+            title="Bàn giao quản lý đã có hiệu lực",
+            message="Mở biên nhận để xem người tiếp nhận và trách nhiệm. "
+            "Nội dung riêng không được bàn giao.",
+            href=f"/manager-handovers/{row.handover_id}",
+            created_at=row.created_at,
+            read_at=row.read_at,
+        )
     if row.kind.startswith("reminder."):
         titles = {
             "reminder.work": "Nhắc hạn · công việc đang cần xử lý",

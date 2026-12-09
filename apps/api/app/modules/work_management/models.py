@@ -154,10 +154,14 @@ class WorkDeadlineRequest(Base):
         ),
         CheckConstraint(
             "(status = 'PENDING' AND resolved_by IS NULL AND resolved_at IS NULL "
-            "AND decision_reason IS NULL) OR (status IN ('APPROVED','REJECTED','WITHDRAWN') "
+            "AND decision_reason IS NULL) OR "
+            "(status IN ('APPROVED','REJECTED','WITHDRAWN','SUPERSEDED') "
             "AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL "
             "AND decision_reason IS NOT NULL AND length(btrim(decision_reason)) > 0)",
             name="ck_deadline_resolution",
+        ),
+        CheckConstraint(
+            "(status = 'SUPERSEDED') = (handover_id IS NOT NULL)", name="ck_deadline_handover"
         ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -174,6 +178,7 @@ class WorkDeadlineRequest(Base):
     resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     decision_reason: Mapped[str | None] = mapped_column(Text)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    handover_id: Mapped[UUID | None] = mapped_column(ForeignKey("manager_handovers.id"))
 
 
 class GoalAmendment(Base):
@@ -203,10 +208,14 @@ class GoalAmendment(Base):
         ),
         CheckConstraint(
             "(status = 'PENDING' AND resolved_by IS NULL AND resolved_at IS NULL "
-            "AND decision_reason IS NULL) OR (status IN ('ACCEPTED','REJECTED','WITHDRAWN') "
+            "AND decision_reason IS NULL) OR "
+            "(status IN ('ACCEPTED','REJECTED','WITHDRAWN','SUPERSEDED') "
             "AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL "
             "AND decision_reason IS NOT NULL AND length(btrim(decision_reason)) > 0)",
             name="ck_goal_amendment_resolution",
+        ),
+        CheckConstraint(
+            "(status = 'SUPERSEDED') = (handover_id IS NOT NULL)", name="ck_goal_handover"
         ),
         CheckConstraint(
             "(status = 'ACCEPTED' AND accepted_impact IS NOT NULL "
@@ -226,6 +235,7 @@ class GoalAmendment(Base):
     after_terms: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
     proposed_impact: Mapped[dict[str, object]] = mapped_column(JSONB)
     accepted_impact: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
+    handover_id: Mapped[UUID | None] = mapped_column(ForeignKey("manager_handovers.id"))
     reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(16), default="PENDING", server_default="PENDING")

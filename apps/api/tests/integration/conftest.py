@@ -50,6 +50,7 @@ def drop_test_tables(engine: Engine) -> None:
             "work_events",
             "work_deadline_requests",
             "work_goal_amendments",
+            "manager_handovers",
             "work_submissions",
             "work_items",
             "work_goals",

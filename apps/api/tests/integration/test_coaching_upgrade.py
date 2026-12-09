@@ -25,13 +25,25 @@ def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     # Build the fixture with the current service before removing later empty tables.
     command.downgrade(config, "20261125_0012")
     tables = sorted(set(inspect(auth_engine).get_table_names()) - {"alembic_version"})
+    columns = {
+        table: [column["name"] for column in inspect(auth_engine).get_columns(table)]
+        for table in tables
+    }
 
     def fingerprint():
         with auth_engine.connect() as c:
             data = {
                 t: sorted(
                     json.dumps(dict(row), sort_keys=True, default=str)
-                    for row in c.execute(text(f'SELECT * FROM "{t}"')).mappings()
+                    for row in c.execute(
+                        text(
+                            "SELECT "
+                            + ",".join('"' + column + '"' for column in columns[t])
+                            + ' FROM "'
+                            + str(t)
+                            + '"'
+                        )
+                    ).mappings()
                 )
                 for t in tables
             }
@@ -41,7 +53,7 @@ def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     command.upgrade(config, "head")
     assert fingerprint() == before
     with auth_engine.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0016"
+        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"
         assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
         assert c.scalar(text("SELECT count(*) FROM coaching_threads")) == 0
     command.downgrade(config, "20261125_0012")

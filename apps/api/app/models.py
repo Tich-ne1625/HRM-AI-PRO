@@ -12,6 +12,7 @@ from app.modules.coaching.models import (
     CoachingUsageBucket,
 )
 from app.modules.collaboration.models import ChatMessage, InternalPost, PostComment
+from app.modules.employees.handover_models import ManagerHandover
 from app.modules.employees.models import Employee, EmploymentStatus
 from app.modules.feedback.models import AssignmentStatus, Feedback, FeedbackAssignment, Relationship
 from app.modules.kpis.models import EmployeeKPI, KPIDefinition, KPIDirection
@@ -83,6 +84,7 @@ __all__ = [
     "KPIDefinition",
     "KPIDirection",
     "LoginLimit",
+    "ManagerHandover",
     "Measurement",
     "MeasurementRevision",
     "MetricRule",

@@ -1,5 +1,11 @@
 # API contract
 
+## Manager handover — Phase 15C
+
+HR uses `GET /api/v1/employees/{employee_id}/manager-handover-options?page=1&q=...`, `POST /api/v1/employees/{employee_id}/manager-handovers/preview`, then `POST /api/v1/employees/{employee_id}/manager-handovers`. Both writes require current HR authorization, same origin and CSRF; input contains receiver employee UUID, expected employee timestamp and reason. Confirm additionally binds the preview hash and client UUID. A changed scope/version returns 409; identical retries return the original receipt. Options/history are paginated at 20 rows.
+
+`GET /api/v1/employees/{employee_id}/manager-handovers` allows HR, the employee and current direct manager. `GET /api/v1/employees/manager-handovers/{handover_id}` also allows the recorded outgoing/incoming actors; it returns public receipt metadata, never the internal manifest or private bodies. A receipt does not grant access to work records. Notification links open `/manager-handovers/{id}` in the existing detail dialog. See the [contract](phase-15c-handover-contract.vi.md) and [verification status](phase-15c-report.vi.md).
+
 ## Automatic reminders — Phase 15A
 
 No new HTTP endpoint. A separate Compose worker writes scoped inbox notifications using existing `GET /api/v1/notifications`, read/read-all commands and SSE events. The CLI `python -m app.cli.send_reminders --once|--loop|--healthcheck` exposes no clock override or AI operation. Reads and deep links still enforce current permissions; reading a reminder does not complete a task or acknowledge a settlement publication. See the [reminder contract](phase-15-reminders-contract.vi.md).

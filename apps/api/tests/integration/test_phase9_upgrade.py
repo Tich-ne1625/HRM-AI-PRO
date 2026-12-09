@@ -56,4 +56,4 @@ def test_new_limiter_migration_roundtrip_preserves_all_previous_records(ai_world
     assert fingerprint() == before
     with world.engine.connect() as conn:
         assert conn.scalar(text("SELECT count(*) FROM auth_login_limits")) == 0
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0016"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"

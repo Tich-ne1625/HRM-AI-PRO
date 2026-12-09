@@ -57,7 +57,7 @@ export interface GoalImpact {
     before: {weighted_score: string} | null; after: {weighted_score: string} | null}[];
 }
 export interface GoalAmendment {
-  id: string; status: "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+  id: string; status: "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "SUPERSEDED";
   reason: string; created_at: string; requester: string; recipient: string; resolver: string | null;
   proposed_impact: GoalImpact; accepted_impact: GoalImpact | null;
   before_terms: GoalTerms[]; after_terms: GoalTerms[];
@@ -68,7 +68,7 @@ export interface GoalAmendmentPage extends Page<GoalAmendment> {
 }
 export interface DeadlineRequest {
   id: string; from_due_at: string; to_due_at: string; reason: string; requested_at: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "SUPERSEDED";
   decision_reason: string | null; resolved_at: string | null; actions: string[];
   requester: string; reviewer: string; resolver: string | null;
 }
