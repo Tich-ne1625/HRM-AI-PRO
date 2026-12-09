@@ -1,4 +1,8 @@
-"""Real HR handover forms on the fictional, isolated localhost:13109 demo."""
+"""Real HR handover forms on the fictional, isolated localhost:13109 demo.
+
+Requires an unfinished work item. If previous runs completed all work, create a
+new fictional item through the manager UI; never reset existing demo history.
+"""
 
 import base64
 import json
@@ -30,7 +34,7 @@ class HandoverPage(browser.Page):
             )
             time.sleep(0.3)
             self.js(
-                "document.querySelector('.manager-handover-panel .confirmation, dialog[open] h1, main h1')?.scrollIntoView({block:'start'})"
+                "(document.querySelector('.manager-handover-panel .confirmation') ?? document.querySelector('dialog[open] h1, main h1'))?.scrollIntoView({block:'start'})"
             )
             assert self.js("document.documentElement.scrollWidth<=innerWidth+2"), name
             assert self.js(
@@ -61,6 +65,18 @@ class HandoverPage(browser.Page):
         self.fill(selector, value)
         self.js(
             "document.querySelector('[data-qa=handover-input]').removeAttribute('data-qa')"
+        )
+
+    def work_action(self, identifier, action, body=None):
+        self.go(f"/work-management?item={identifier}")
+        self.click("Thực hiện / cập nhật tiến trình")
+        self.fill("#work-panel-1 select", action)
+        if body:
+            self.fill("#work-panel-1 textarea", body)
+        self.click("Xem lại trước khi gửi")
+        return self.write(
+            f"/api/v1/work-management/items/{identifier}/actions",
+            lambda: self.click("Xác nhận gửi"),
         )
 
 
@@ -118,6 +134,19 @@ def main():
                 page.cookies[role] = page.command("Network.getAllCookies")["cookies"]
             page.switch("employee", "/work-management")
             works = page.get("/api/v1/work-management/items")["items"]
+            waiting = next(
+                row for row in works if row["status"] not in {"ACCEPTED", "CANCELLED"}
+            )
+            current = page.get(f"/api/v1/work-management/items/{waiting['id']}")
+            if "start" in current["actions"]:
+                current = page.work_action(waiting["id"], "start")
+            if "submit" in current["actions"]:
+                current = page.work_action(
+                    waiting["id"],
+                    "submit",
+                    "Đã bổ sung bằng chứng QA, chờ quản lý kiểm tra và nghiệm thu.",
+                )
+            assert current["status"] == "SUBMITTED"
             plan_id = works[0]["plan_id"]
             endpoint = f"/api/v1/work-management/plans/{plan_id}"
             progress = f"/api/v1/progress/plans/{plan_id}/goals"
@@ -210,12 +239,21 @@ def main():
             page.switch("employee", "/work-management")
             assert page.get(progress)["goals"] == before
             assert page.get(snapshot_path) == old_snapshot
+            page.switch(incoming, "/work-management")
+            accepted = page.work_action(
+                waiting["id"],
+                "accept",
+                "Đã đọc lịch sử bàn giao và đối chiếu bằng chứng, xác nhận đầu ra đạt yêu cầu.",
+            )
+            assert accepted["status"] == "ACCEPTED"
+            page.shot("incoming-accepted")
             page.switch("admin", "/dashboard")
             page.get(receipt_path, status=403)
             assert not page.exceptions, page.exceptions
             report = {
                 "hr_preview_and_confirm": True,
                 "current_manager_shared_access": True,
+                "submitted_before_handover_accepted_by_incoming_manager": True,
                 "outgoing_work_revoked": True,
                 "notification_dialog": True,
                 "verified_goals_and_old_snapshot_preserved": True,

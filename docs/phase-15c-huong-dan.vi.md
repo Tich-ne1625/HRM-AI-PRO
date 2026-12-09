@@ -50,6 +50,8 @@ docker compose --project-name insighthr-phase15c-acceptance --env-file infrastru
 
 Các tài khoản demo dùng mật khẩu **`1`**:
 
+Ở trang đăng nhập, chọn **Dùng tài khoản riêng**, nhập đúng email trong bảng và mật khẩu `1`. Đổi tài khoản bằng đăng xuất rồi đăng nhập lại; dữ liệu vẫn được giữ. Đây là bộ dữ liệu riêng có 5 tài khoản, không phải bộ 60 nhân viên ở bản chính/demo mở rộng.
+
 | Vai trò | Tài khoản |
 | --- | --- |
 | HR thao tác bàn giao | `hr.demo@example.com` |
@@ -58,5 +60,7 @@ Các tài khoản demo dùng mật khẩu **`1`**:
 | Quản lý tiếp nhận | `receiver.manager.demo@example.com` |
 
 HR mở nhân viên **Vũ Đức Huy**, chọn **Nguyễn Hải Nam** nếu chưa bàn giao, xem trước rồi xác nhận. Sau đó đổi tài khoản để đối chiếu công việc và quyền. Nếu demo đã bàn giao, xem biên nhận hoặc chọn người quản lý còn lại để thử một lần chuyển mới; không xóa/reset lịch sử để làm lại.
+
+Các việc mẫu có thể đã được nghiệm thu trong lượt kiểm tra giao diện. Muốn thực hành từ đầu, đăng nhập quản lý hiện tại, mở kế hoạch của Huy và giao một công việc hư cấu mới với mã nguồn mới, chuẩn nghiệm thu rõ và hạn trong kỳ. Nhân viên bắt đầu, cập nhật rồi nộp bằng chứng; sau bàn giao, quản lý tiếp nhận sẽ nghiệm thu công việc đó. KPI được tổng hợp theo nguồn hợp lệ và trạng thái công việc: nghiệm thu lại một việc từng bị mở lại có thể làm nguồn của việc đó được tính trở lại. Bàn giao riêng không tự đổi số đã xác minh hoặc snapshot cũ.
 
 [Contract](phase-15c-handover-contract.vi.md) · [Báo cáo kiểm chứng](phase-15c-report.vi.md)

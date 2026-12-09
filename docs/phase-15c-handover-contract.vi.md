@@ -4,7 +4,7 @@ Baseline `8faa8b8`, ngày 09/12/2026. Người dùng đã chọn: quản lý m�
 
 ## Quy trình
 
-HR mở hồ sơ nhân viên, chọn quản lý mới đang hoạt động, ghi lý do, xem trước các kỳ và trách nhiệm bị ảnh hưởng rồi xác nhận. Bàn giao hiệu lực ngay khi transaction thành công; không có lịch tương lai hoặc tự tạo sự đồng ý của nhân viên/quản lý. Thông báo gửi HR, nhân viên và hai quản lý; biên nhận chỉ có thông tin bàn giao và số lượng trách nhiệm, không nội dung riêng.
+HR mở hồ sơ nhân viên, chọn quản lý mới đang hoạt động, ghi lý do, xem trước các kỳ và trách nhiệm bị ảnh hưởng rồi xác nhận. Bàn giao hiệu lực ngay khi transaction thành công; không có lịch tương lai hoặc tự tạo sự đồng ý của nhân viên/quản lý. HR nhận biên nhận ngay trên form; nhân viên và hai quản lý đang hoạt động nhận thông báo. Biên nhận chỉ có thông tin bàn giao và số lượng trách nhiệm, không nội dung riêng.
 
 HR chỉ đổi quản lý trực tiếp, không đổi phòng ban, tài khoản, vị trí hoặc chuyển luôn cấp dưới của nhân viên. Chặn tự quản lý, vòng lặp cây tổ chức, người nhận không có tài khoản MANAGER đang hoạt động và phạm vi vượt giới hạn xử lý. Thao tác tổ chức thông thường tiếp tục bị chặn khi có workflow ACTIVE.
 
