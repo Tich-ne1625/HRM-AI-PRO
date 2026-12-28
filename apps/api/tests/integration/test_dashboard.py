@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
-from app.cli.seed_demo import email, seed_demo
+from app.cli.legacy.seed_demo import email, seed_demo
 from app.models import (
     AuditLog,
     CycleParticipant,

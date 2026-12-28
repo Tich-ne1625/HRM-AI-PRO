@@ -8,9 +8,20 @@ import { DetailContext } from "../workspace/detail-context";
 import { SettlementReport } from "./report";
 import type { Settlement } from "./api";
 
-const mocks = vi.hoisted(() => ({role: "MANAGER", row: null as Settlement | null, employee: vi.fn(), write: vi.fn(), measurement: vi.fn()}));
+const mocks = vi.hoisted(() => ({
+  role: "MANAGER",
+  row: null as Settlement | null,
+  employee: vi.fn(),
+  write: vi.fn(),
+  measurement: vi.fn(),
+  demoStatus: vi.fn(),
+  advanceCycle: vi.fn(),
+}));
 vi.mock("../auth/auth-provider", () => ({useAuth: () => ({user: {id: "viewer", role: mocks.role}})}));
 vi.mock("./api", () => ({settlementApi: {employee: mocks.employee}}));
+vi.mock("../demo/api", () => ({
+  demoApi: {status: mocks.demoStatus, advanceCycle: mocks.advanceCycle},
+}));
 vi.mock("../work-management/api", async original => {
   const actual = await original<typeof import("../work-management/api")>();
   return {...actual, workApi: {...actual.workApi, write: mocks.write}};
@@ -37,6 +48,8 @@ beforeEach(() => {
   vi.resetAllMocks(); mocks.role = "MANAGER"; mocks.row = structuredClone(initial);
   mocks.employee.mockImplementation(async () => structuredClone(mocks.row));
   mocks.write.mockImplementation(async () => {mocks.row = {...mocks.row!, version: 2, status: "PUBLISHED", publication, response_due_at: "2026-12-09T00:00:00Z"}; return mocks.row;});
+  mocks.demoStatus.mockResolvedValue({demo_mode: false, ai_mode: "off", accounts: []});
+  mocks.advanceCycle.mockResolvedValue({cycle_id: "cycle", stage: "VERIFICATION_DUE"});
 });
 
 it("does not load business records for ADMIN", () => {
@@ -124,4 +137,44 @@ it("shows the employee why a source was excluded without offering manager action
   expect(screen.getByText("CASE-102")).toBeTruthy();
   expect(screen.getByText(excluded.disposition)).toBeTruthy();
   expect(screen.queryByRole("button", {name: "Ghi quyết định đối soát"})).toBeNull();
+});
+
+it("lets MANAGER advance cycle to VERIFICATION_DUE in demo mode when publish is locked", async () => {
+  mocks.role = "MANAGER";
+  mocks.demoStatus.mockResolvedValue({demo_mode: true, ai_mode: "demo_mock", accounts: []});
+  mocks.row = {...initial, can_publish: false};
+  const user = userEvent.setup(); mount();
+  const advanceBtn = await screen.findByRole("button", {name: "Demo: Mở khóa công bố ngay"});
+  expect(screen.queryByRole("button", {name: "Demo: Qua hạn 72h để chốt ngay"})).toBeNull();
+  await user.click(advanceBtn);
+  await waitFor(() => expect(mocks.advanceCycle).toHaveBeenCalledWith("cycle", "VERIFICATION_DUE"));
+  await waitFor(() => expect(mocks.employee).toHaveBeenCalledTimes(2));
+});
+
+it("lets HR advance cycle to RESPONSE_DUE in demo mode when publication exists", async () => {
+  mocks.role = "HR";
+  mocks.demoStatus.mockResolvedValue({demo_mode: true, ai_mode: "demo_mock", accounts: []});
+  mocks.advanceCycle.mockResolvedValue({cycle_id: "cycle", stage: "RESPONSE_DUE"});
+  mocks.row = {...initial, status: "PUBLISHED", publication, actions: ["finalize"]};
+  const user = userEvent.setup(); mount();
+  const advanceBtn = await screen.findByRole("button", {name: "Demo: Qua hạn 72h để chốt ngay"});
+  expect(screen.queryByRole("button", {name: "Demo: Mở khóa công bố ngay"})).toBeNull();
+  await user.click(advanceBtn);
+  await waitFor(() => expect(mocks.advanceCycle).toHaveBeenCalledWith("cycle", "RESPONSE_DUE"));
+  await waitFor(() => expect(mocks.employee).toHaveBeenCalledTimes(2));
+});
+
+it.each([
+  {label: "demo_mode disabled", demoMode: false, role: "MANAGER", overrides: {can_publish: false}},
+  {label: "EMPLOYEE role", demoMode: true, role: "EMPLOYEE", overrides: {can_publish: false, status: "PUBLISHED", publication, actions: ["acknowledge"]}},
+  {label: "FINALIZED settlement", demoMode: true, role: "HR", overrides: {status: "FINALIZED", publication, actions: []}},
+  {label: "CLOSED cycle", demoMode: true, role: "MANAGER", overrides: {cycle_status: "CLOSED", can_publish: false}},
+])("hides demo timeline buttons for $label", async ({demoMode, role, overrides}) => {
+  mocks.role = role;
+  mocks.demoStatus.mockResolvedValue({demo_mode: demoMode, ai_mode: demoMode ? "demo_mock" : "off", accounts: []});
+  mocks.row = {...initial, ...overrides};
+  mount();
+  await screen.findByText("Lan");
+  expect(screen.queryByRole("button", {name: "Demo: Mở khóa công bố ngay"})).toBeNull();
+  expect(screen.queryByRole("button", {name: "Demo: Qua hạn 72h để chốt ngay"})).toBeNull();
 });

@@ -26,7 +26,7 @@ from app.modules.organization.repository import OrganizationRepository
 from app.modules.progress.models import Checkin
 from app.modules.review_cycles.models import ReviewCycle
 from app.modules.users.models import User, UserRole
-from app.modules.work_management.models import WorkItem
+from app.modules.work_management.models import PlanRevision, WorkItem, WorkPlan
 from app.modules.work_management.service import WorkService
 
 
@@ -152,10 +152,201 @@ class CoachingService:
         with self.session.begin():
             row, version, title = self.anchor(actor, kind, identifier)
             return {
-                "configured": self.settings.gemini_enabled,
+                "configured": self.settings.ai_configured,
+                "ai_mode": self.settings.effective_ai_mode,
                 "anchor_version": version,
                 "title": title,
                 "audience": row.audience,
+            }
+
+    def my_threads(self, actor: User, page: int) -> dict[str, Any]:
+        self.role(actor)
+        with self.session.begin():
+            query = select(CoachingThread).where(CoachingThread.owner_id == actor.id)
+            total = self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
+            rows = list(
+                self.session.scalars(
+                    query.order_by(CoachingThread.created_at.desc(), CoachingThread.id.desc())
+                    .offset((page - 1) * 20)
+                    .limit(20)
+                )
+            )
+            cycle_ids = {r.cycle_id for r in rows}
+            plan_ids = {r.plan_id for r in rows if r.plan_id}
+            work_ids = {r.work_id for r in rows if r.work_id}
+            checkin_ids = {r.checkin_id for r in rows if r.checkin_id}
+            cycles = (
+                dict(
+                    self.session.execute(
+                        select(ReviewCycle.id, ReviewCycle.name).where(
+                            ReviewCycle.id.in_(cycle_ids)
+                        )
+                    ).all()
+                )
+                if cycle_ids
+                else {}
+            )
+            plans = (
+                dict(
+                    self.session.execute(
+                        select(WorkPlan.id, PlanRevision.objective)
+                        .join(
+                            PlanRevision,
+                            (PlanRevision.plan_id == WorkPlan.id)
+                            & (PlanRevision.number == WorkPlan.revision),
+                        )
+                        .where(WorkPlan.id.in_(plan_ids))
+                    ).all()
+                )
+                if plan_ids
+                else {}
+            )
+            works = (
+                dict(
+                    self.session.execute(
+                        select(WorkItem.id, WorkItem.title).where(WorkItem.id.in_(work_ids))
+                    ).all()
+                )
+                if work_ids
+                else {}
+            )
+            checkins = (
+                dict(
+                    self.session.execute(
+                        select(Checkin.id, Checkin.title).where(Checkin.id.in_(checkin_ids))
+                    ).all()
+                )
+                if checkin_ids
+                else {}
+            )
+            thread_ids = [r.id for r in rows]
+            turn_stats: dict[UUID, tuple[int, str | None]] = {}
+            if thread_ids:
+                for tid, count in self.session.execute(
+                    select(CoachingTurn.thread_id, func.count())
+                    .where(CoachingTurn.thread_id.in_(thread_ids))
+                    .group_by(CoachingTurn.thread_id)
+                ):
+                    turn_stats[tid] = (count, None)
+                for tid in thread_ids:
+                    latest_q = self.session.scalar(
+                        select(CoachingTurn.question)
+                        .where(CoachingTurn.thread_id == tid)
+                        .order_by(CoachingTurn.number.desc())
+                        .limit(1)
+                    )
+                    if tid in turn_stats:
+                        turn_stats[tid] = (turn_stats[tid][0], latest_q)
+            items = []
+            for row in rows:
+                anchor_id = (
+                    row.work_id
+                    if row.anchor_kind == "WORK"
+                    else row.checkin_id
+                    if row.anchor_kind == "CHECKIN"
+                    else row.plan_id
+                    if row.anchor_kind == "PLAN"
+                    else row.cycle_id
+                )
+                title = (
+                    works.get(row.work_id)
+                    if row.work_id
+                    else checkins.get(row.checkin_id)
+                    if row.checkin_id
+                    else plans.get(row.plan_id)
+                    if row.plan_id
+                    else cycles.get(row.cycle_id)
+                ) or cycles.get(row.cycle_id, "Ngữ cảnh công việc")
+                count, latest_q = turn_stats.get(row.id, (0, None))
+                items.append(
+                    {
+                        **self.header(row),
+                        "anchor_id": str(anchor_id),
+                        "cycle_name": cycles.get(row.cycle_id, ""),
+                        "title": str(title)[:120],
+                        "turn_count": count,
+                        "latest_question": latest_q,
+                    }
+                )
+            return {"items": items, "total": total, "page": page, "page_size": 20}
+
+    def available_contexts(self, actor: User) -> dict[str, Any]:
+        self.role(actor)
+        with self.session.begin():
+            if actor.role == UserRole.HR:
+                cycles = list(
+                    self.session.scalars(
+                        select(ReviewCycle)
+                        .where(ReviewCycle.workflow_mode == "CONTINUOUS")
+                        .order_by(ReviewCycle.start_date.desc())
+                        .limit(20)
+                    )
+                )
+                return {
+                    "configured": self.settings.ai_configured,
+                    "ai_mode": self.settings.effective_ai_mode,
+                    "contexts": [
+                        {
+                            "anchor_kind": "CYCLE",
+                            "anchor_id": str(c.id),
+                            "title": c.name,
+                            "subtitle": f"Điều phối chu kỳ · {c.status.value}",
+                        }
+                        for c in cycles
+                    ],
+                }
+            from app.modules.employees.models import Employee
+            from app.modules.employees.repository import employee_scope
+            from app.modules.review_cycles.models import CycleParticipant
+
+            rows = self.session.execute(
+                select(WorkPlan, Employee, ReviewCycle)
+                .join(CycleParticipant, WorkPlan.participant_id == CycleParticipant.id)
+                .join(Employee, CycleParticipant.employee_id == Employee.id)
+                .join(ReviewCycle, CycleParticipant.cycle_id == ReviewCycle.id)
+                .where(
+                    employee_scope(actor),
+                    ReviewCycle.workflow_mode == "CONTINUOUS",
+                )
+                .order_by(ReviewCycle.start_date.desc(), Employee.display_name)
+                .limit(30)
+            ).all()
+            contexts: list[dict[str, str]] = []
+            for plan, emp, cycle in rows:
+                contexts.append(
+                    {
+                        "anchor_kind": "PLAN",
+                        "anchor_id": str(plan.id),
+                        "title": f"Kế hoạch · {emp.display_name}",
+                        "subtitle": cycle.name,
+                    }
+                )
+            work_rows = self.session.execute(
+                select(WorkItem, Employee)
+                .join(WorkPlan, WorkItem.plan_id == WorkPlan.id)
+                .join(CycleParticipant, WorkPlan.participant_id == CycleParticipant.id)
+                .join(Employee, CycleParticipant.employee_id == Employee.id)
+                .where(
+                    employee_scope(actor),
+                    WorkItem.status.notin_(["ACCEPTED", "CANCELLED"]),
+                )
+                .order_by(WorkItem.blocked.desc(), WorkItem.due_at.asc())
+                .limit(15)
+            ).all()
+            for item, emp in work_rows:
+                item_state = "Đang vướng" if item.blocked else item.status
+                contexts.append(
+                    {
+                        "anchor_kind": "WORK",
+                        "anchor_id": str(item.id),
+                        "title": f"Công việc · {item.title}",
+                        "subtitle": f"{emp.display_name} · {item_state}",
+                    }
+                )
+            return {
+                "configured": self.settings.ai_configured,
+                "ai_mode": self.settings.effective_ai_mode,
+                "contexts": contexts,
             }
 
     def create(
@@ -297,7 +488,8 @@ class CoachingService:
             )
             return {
                 **self.header(thread),
-                "configured": self.settings.gemini_enabled,
+                "configured": self.settings.ai_configured,
+                "ai_mode": self.settings.effective_ai_mode,
                 "turns": {
                     "items": [
                         self.view(r, c, current, source_permitted=allowed)
@@ -369,7 +561,7 @@ class CoachingService:
                 assert saved is not None
                 return None, {"turn": self.view(replay, saved, current), "version": thread.version}
             require_version(thread.version, data.expected_version)
-            if not self.settings.gemini_enabled:
+            if not self.settings.ai_configured:
                 raise ApiError(503, "ai_not_configured", "Gemini is not configured")
             now = self.now()
             if data.retry_of:
@@ -505,7 +697,7 @@ class CoachingService:
                 client_request_id=data.client_request_id,
                 request_hash=intent,
                 retry_of=data.retry_of,
-                model=self.settings.gemini_model,
+                model=self.settings.active_ai_model,
                 reserved_at=now,
                 lease_until=now + timedelta(seconds=self.settings.gemini_timeout_seconds + 15),
             )

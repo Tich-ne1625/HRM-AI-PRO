@@ -48,9 +48,43 @@ class Settings(BaseSettings):
     gemini_model: str = Field(default="", max_length=128, pattern=r"^[A-Za-z0-9._/-]*$")
     gemini_timeout_seconds: int = Field(default=20, ge=5, le=30)
     gemini_max_output_tokens: int = Field(default=2048, ge=512, le=4096)
+    demo_mode: bool = False
+    demo_password: str = Field(default="demo1234", min_length=1, max_length=128)
+    ai_mode: Literal["auto", "gemini", "demo_mock", "off"] = "auto"
+
+    @property
+    def effective_ai_mode(self) -> Literal["gemini", "demo_mock", "off"]:
+        if self.ai_mode == "off":
+            return "off"
+        if self.ai_mode == "gemini":
+            return "gemini" if self.gemini_enabled else "off"
+        if self.ai_mode == "demo_mock":
+            return "demo_mock" if self.app_env != "production" else "off"
+        if self.gemini_enabled:
+            return "gemini"
+        if self.demo_mode and self.app_env != "production":
+            return "demo_mock"
+        return "off"
+
+    @property
+    def ai_configured(self) -> bool:
+        return self.effective_ai_mode in {"gemini", "demo_mock"}
+
+    @property
+    def active_ai_model(self) -> str:
+        mode = self.effective_ai_mode
+        if mode == "gemini":
+            return self.gemini_model
+        if mode == "demo_mock":
+            return "insighthr-demo-grounded-v1"
+        return ""
 
     @model_validator(mode="after")
     def validate_security_constraints(self) -> Self:
+        if self.app_env == "production" and self.demo_mode:
+            raise ValueError("Demo mode is not allowed in production")
+        if self.app_env == "production" and self.ai_mode == "demo_mock":
+            raise ValueError("Demo mock AI is not allowed in production")
         if self.gemini_enabled and (
             not self.gemini_api_key.get_secret_value().strip() or not self.gemini_model
         ):
@@ -116,9 +150,7 @@ class Settings(BaseSettings):
             or web_origin.query
             or web_origin.fragment
             or web_origin.netloc.endswith(":")
-            or re.fullmatch(
-                r"(?:\[[0-9a-fA-F:.]+\]|[\w.-]+)(?::[0-9]+)?", web_origin.netloc
-            )
+            or re.fullmatch(r"(?:\[[0-9a-fA-F:.]+\]|[\w.-]+)(?::[0-9]+)?", web_origin.netloc)
             is None
             or any(character.isspace() for character in self.web_origin)
             or any(character in self.web_origin for character in "?#\\,")

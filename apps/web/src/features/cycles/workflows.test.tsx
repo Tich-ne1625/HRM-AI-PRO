@@ -50,6 +50,7 @@ it("lets HR create a dated draft and refreshes the list", async () => {
   const user = userEvent.setup(); mount(<CycleDirectory />);
   await screen.findByRole("link", {name: "Quý IV"});
   await user.click(screen.getByText("Tạo chu kỳ mới"));
+  await user.selectOptions(screen.getByLabelText("Cách vận hành"), "LEGACY");
   await user.type(screen.getByLabelText("Tên chu kỳ"), "Quý I");
   fireEvent.change(screen.getByLabelText("Ngày bắt đầu"), {target: {value: "2027-01-01"}});
   fireEvent.change(screen.getByLabelText("Ngày kết thúc"), {target: {value: "2027-03-31"}});

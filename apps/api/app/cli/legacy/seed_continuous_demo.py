@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from app.cli.seed_demo import DemoConflict
+from app.cli.legacy.seed_demo import DemoConflict
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.policies import AuthContext

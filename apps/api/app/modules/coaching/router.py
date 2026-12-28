@@ -25,6 +25,16 @@ def availability(
     )
 
 
+@router.get("/my-threads")
+def my_threads(context: Actor, session: Database, request: Request, page: Page = 1) -> Any:
+    return CoachingService(session, request.app.state.settings).my_threads(context.user, page)
+
+
+@router.get("/contexts")
+def contexts(context: Actor, session: Database, request: Request) -> Any:
+    return CoachingService(session, request.app.state.settings).available_contexts(context.user)
+
+
 @router.get("/threads")
 def threads(
     context: Actor,

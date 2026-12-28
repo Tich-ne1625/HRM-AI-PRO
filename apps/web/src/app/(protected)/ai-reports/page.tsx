@@ -1,3 +1,5 @@
-import { SavedAIReports } from "../../../features/ai/reports";
+import { AIHub } from "../../../features/ai/hub";
 
-export default function AIReportsPage() { return <SavedAIReports />; }
+export default function AIReportsPage() {
+  return <AIHub />;
+}

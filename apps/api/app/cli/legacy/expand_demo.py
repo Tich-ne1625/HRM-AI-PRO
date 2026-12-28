@@ -10,9 +10,9 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.cli.expanded_demo_data import DEPARTMENTS, KPIS, POSITIONS, roster
-from app.cli.seed_demo import DATASET as BASE_DATASET
-from app.cli.seed_demo import MARKER, DemoBuilder, DemoConflict, email
+from app.cli.legacy.expanded_demo_data import DEPARTMENTS, KPIS, POSITIONS, roster
+from app.cli.legacy.seed_demo import DATASET as BASE_DATASET
+from app.cli.legacy.seed_demo import MARKER, DemoBuilder, DemoConflict, email
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import ApiError

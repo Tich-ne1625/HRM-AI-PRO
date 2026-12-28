@@ -2,8 +2,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.cli.seed_continuous_demo import ContinuousDemo, seed_continuous_demo
-from app.cli.seed_demo import DemoConflict
+from app.cli.legacy.seed_continuous_demo import ContinuousDemo, seed_continuous_demo
+from app.cli.legacy.seed_demo import DemoConflict
 from app.models import AuditLog, AuthSession, EmployeeKPI, User
 from app.modules.work_management.models import EvidenceSubmission, WorkItem, WorkPlan
 
@@ -59,7 +59,7 @@ def test_upgrade_from_legacy_preserves_existing_columns(auth_engine):
     from sqlalchemy import inspect, text
 
     from alembic import command
-    from app.cli.seed_demo import seed_demo
+    from app.cli.legacy.seed_demo import seed_demo
 
     from .conftest import ALEMBIC_INI
 

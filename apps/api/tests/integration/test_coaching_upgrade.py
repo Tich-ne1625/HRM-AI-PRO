@@ -9,9 +9,9 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cli.seed_coaching_demo import DATASET, seed_coaching_demo
-from app.cli.seed_demo import DemoConflict
-from app.cli.seed_progress_demo import seed_progress_demo
+from app.cli.legacy.seed_coaching_demo import DATASET, seed_coaching_demo
+from app.cli.legacy.seed_demo import DemoConflict
+from app.cli.legacy.seed_progress_demo import seed_progress_demo
 from app.core.database import Base
 from app.models import AuditLog
 from app.modules.coaching.models import CoachingThread

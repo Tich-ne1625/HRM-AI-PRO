@@ -20,10 +20,28 @@ export type Preview = {id: string; kind: HandoffKind; content_hash: string; expi
   result: {kind: string; id: string; status?: string} | null};
 export type Destinations = {items: {id: string; title: string; version: number; preparation_version: number; shared: boolean}[];
   page: number; has_more: boolean; plan: Plan};
+export type CoachingContextOption = {
+  anchor_kind: "PLAN" | "WORK" | "CHECKIN" | "CYCLE";
+  anchor_id: string;
+  title: string;
+  subtitle: string;
+};
+
+export type CoachingThreadSummary = Thread & {
+  anchor_kind: "PLAN" | "WORK" | "CHECKIN" | "CYCLE";
+  anchor_id: string;
+  cycle_name: string;
+  title: string;
+  turn_count: number;
+  latest_question: string | null;
+};
+
 const base = "/api/v1/coaching";
 const params = (a: Anchor) => new URLSearchParams({anchor_kind: a.kind, anchor_id: a.id});
 export const coachingApi = {
-  availability: (a: Anchor) => apiFetch<{configured: boolean; anchor_version: number; title: string; audience: string}>(`${base}/availability?${params(a)}`),
+  availability: (a: Anchor) => apiFetch<{configured: boolean; ai_mode?: string; anchor_version: number; title: string; audience: string}>(`${base}/availability?${params(a)}`),
+  myThreads: (page: number) => apiFetch<Page<CoachingThreadSummary>>(`${base}/my-threads?page=${page}`),
+  contexts: () => apiFetch<{configured: boolean; ai_mode: string; contexts: CoachingContextOption[]}>(`${base}/contexts`),
   threads: (a: Anchor, page: number) => apiFetch<Page<Thread>>(`${base}/threads?${params(a)}&page=${page}`),
   detail: (id: string, page: number) => apiFetch<Detail>(`${base}/threads/${id}?page=${page}`),
   sources: (id: string, page: number) => apiFetch<Turn & {sources: Page<Source>}>(`${base}/turns/${id}/sources?page=${page}`),

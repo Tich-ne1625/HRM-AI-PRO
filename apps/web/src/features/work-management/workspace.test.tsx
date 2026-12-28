@@ -86,7 +86,7 @@ beforeEach(() => {vi.resetAllMocks(); mocks.role = "EMPLOYEE"; mocks.query = "";
 it("does not load work data for ADMIN and keeps role navigation clean", () => {
   mocks.role = "ADMIN"; mount(); expect(screen.getByRole("alert").textContent).toContain("không có quyền"); expect(mocks.items).not.toHaveBeenCalled(); expect(mocks.participants).not.toHaveBeenCalled();
   expect(navigationGroups("ADMIN").some((g) => g.href === "/work-management")).toBe(false);
-  expect(navigationGroups("HR").some((g) => g.href === "/work-management")).toBe(false);
+  expect(navigationGroups("HR").some((g) => g.href === "/work-management")).toBe(true);
   expect(workspaceRouteAllowed("ADMIN", "/work-management")).toBe(false);
 });
 it("HR sees plan coordination without querying individual work", async () => {

@@ -2,8 +2,8 @@ import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from app.cli.seed_demo import DemoConflict
-from app.cli.seed_pilot_demo import PilotDemo, seed_pilot_demo
+from app.cli.legacy.seed_demo import DemoConflict
+from app.cli.legacy.seed_pilot_demo import PilotDemo, seed_pilot_demo
 from app.models import (
     AuditLog,
     AuthSession,
@@ -136,7 +136,7 @@ def test_pilot_partial_process_failure_rolls_back_foundation_and_work(auth_engin
 
 
 def test_pilot_refuses_other_fixture_marker(auth_engine):
-    from app.cli.seed_continuous_demo import seed_continuous_demo
+    from app.cli.legacy.seed_continuous_demo import seed_continuous_demo
 
     assert seed_continuous_demo(auth_engine)
     before = fingerprint(auth_engine)
