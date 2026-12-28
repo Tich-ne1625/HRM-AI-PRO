@@ -8,6 +8,21 @@ from pydantic import ValidationError
 from app.core.config import Settings
 
 
+@pytest.fixture(autouse=True)
+def _clear_ai_and_demo_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (
+        "AI_MODE",
+        "EMBEDDING_MODE",
+        "DEMO_MODE",
+        "DEMO_PASSWORD",
+        "GITHUB_WEBHOOK_SECRET",
+        "GEMINI_ENABLED",
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 def test_accepts_psycopg_url_without_revealing_password() -> None:
     settings = Settings(
         app_env="test",
@@ -240,4 +255,41 @@ def test_rejects_malformed_cors_origins(origin: str) -> None:
             app_env="test",
             database_url="postgresql+psycopg://user:password@db/test",
             cors_allowed_origins=[origin],
+        )
+
+
+def test_effective_embedding_mode_and_webhook_secret_rules() -> None:
+    test_default = Settings(
+        _env_file=None,
+        app_env="test",
+        database_url="postgresql+psycopg://user:password@db/test",
+        access_signing_key="a" * 32,
+    )
+    assert test_default.effective_embedding_mode == "test_hash"
+    assert test_default.effective_github_webhook_secret == "dev-github-webhook-secret"
+
+    dev_default = Settings(
+        _env_file=None,
+        app_env="development",
+        database_url="postgresql+psycopg://user:password@db/dev",
+    )
+    assert dev_default.effective_embedding_mode == "local_fastembed"
+
+    prod_omitted_secret = Settings(
+        _env_file=None,
+        app_env="production",
+        cookie_secure=True,
+        database_url="postgresql+psycopg://user:password@db/prod",
+        access_signing_key="a" * 32,
+    )
+    assert prod_omitted_secret.effective_github_webhook_secret is None
+
+    with pytest.raises(ValidationError, match="GitHub webhook secret"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            cookie_secure=True,
+            database_url="postgresql+psycopg://user:password@db/prod",
+            access_signing_key="a" * 32,
+            github_webhook_secret="dev-github-webhook-secret",
         )

@@ -70,6 +70,8 @@ services:
       DEMO_MODE: ${DEMO_MODE:-true}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-demo1234}
       AI_MODE: ${AI_MODE:-demo_mock}
+      EMBEDDING_MODE: ${EMBEDDING_MODE:-local_fastembed}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-dev-github-webhook-secret}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:

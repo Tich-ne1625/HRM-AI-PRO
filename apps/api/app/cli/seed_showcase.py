@@ -48,6 +48,8 @@ from app.modules.collaboration.service import CollaborationService
 from app.modules.feedback.models import Relationship
 from app.modules.feedback.schemas import AssignmentCreate, FeedbackCreate
 from app.modules.feedback.service import FeedbackService
+from app.modules.intelligence.schemas import RagReindexRequest
+from app.modules.intelligence.use_cases import IntelligenceService
 from app.modules.organization.repository import OrganizationRepository
 from app.modules.progress.checkins import CheckinService
 from app.modules.progress.schemas import (
@@ -909,6 +911,14 @@ class ShowcaseBuilder:
             plans["binh"],
             "binh",
             "SUM",
+            "TECH-BINH-M_EARLY",
+            occurred_at=now - timedelta(days=12),
+            value="2",
+        )
+        self.add_measurement(
+            plans["binh"],
+            "binh",
+            "SUM",
             "TECH-BINH-M0",
             occurred_at=now - timedelta(days=5),
             value="4",
@@ -1031,6 +1041,14 @@ class ShowcaseBuilder:
             occurred_at=now - timedelta(days=4),
             value="5",
         )
+        self.add_measurement(
+            plans["chi"],
+            "chi",
+            "LAST",
+            "CARE-CHI-LAST",
+            occurred_at=now - timedelta(days=2),
+            value="72",
+        )
         self.add_feedback_pair(cycle_id, part_map["chi"], "chi", due_at=now + timedelta(days=14))
         chi_plan = WorkService(self.session).detail(
             self.users["care.manager"], UUID(str(plans["chi"]["id"]))
@@ -1124,10 +1142,26 @@ class ShowcaseBuilder:
                 DATASET,
             )
             shared = ck.detail(self.users["care.manager"], UUID(str(shared["id"])), 1)
+        self.add_measurement(
+            plans["nam"],
+            "nam",
+            "SUM",
+            "CARE-NAM-M0",
+            occurred_at=now - timedelta(days=8),
+            value="3",
+        )
+        self.add_measurement(
+            plans["nam"],
+            "nam",
+            "LAST",
+            "CARE-NAM-LAST",
+            occurred_at=now - timedelta(days=2),
+            value="65",
+        )
         self.add_feedback_pair(cycle_id, part_map["nam"], "nam", due_at=now + timedelta(days=14))
 
         # 6. Sales: Hà & Linh
-        for person, val in (("ha", "8"), ("linh", "6")):
+        for person, val, last_val in (("ha", "8", "80"), ("linh", "6", "68")):
             self.add_work(
                 plans[person],
                 person,
@@ -1142,8 +1176,16 @@ class ShowcaseBuilder:
                 person,
                 "SUM",
                 f"SALES-{person.upper()}-M0",
-                occurred_at=now - timedelta(days=2),
+                occurred_at=now - timedelta(days=5),
                 value=val,
+            )
+            self.add_measurement(
+                plans[person],
+                person,
+                "LAST",
+                f"SALES-{person.upper()}-LAST",
+                occurred_at=now - timedelta(days=2),
+                value=last_val,
             )
             self.add_feedback_pair(
                 cycle_id, part_map[person], person, due_at=now + timedelta(days=14)
@@ -1227,12 +1269,43 @@ class ShowcaseBuilder:
             DATASET,
         )
 
+    def build_digital_intelligence(self) -> None:
+        base_settings = get_settings()
+        intel_settings = base_settings.model_copy(
+            update={"demo_mode": True, "ai_mode": "demo_mock"}
+        )
+        service = IntelligenceService(self.session, intel_settings)
+        try:
+            service.reindex_rag(
+                context=self.contexts["hr"],
+                body=RagReindexRequest(),
+                csrf=self.csrf,
+                request_id=DATASET,
+            )
+        except ApiError as error:
+            if error.code != "embedding_provider_unavailable":
+                raise
+            fallback_settings = intel_settings.model_copy(update={"embedding_mode": "test_hash"})
+            service = IntelligenceService(self.session, fallback_settings)
+            service.reindex_rag(
+                context=self.contexts["hr"],
+                body=RagReindexRequest(),
+                csrf=self.csrf,
+                request_id=DATASET,
+            )
+        service.get_risk_overview(
+            context=self.contexts["hr"],
+            cycle_id=None,
+            request_id=DATASET,
+        )
+
     def build(self) -> None:
         self.foundation()
         self.build_closed_q3()
         self.build_active_q4()
         self.build_draft_q1()
         self.build_collaboration()
+        self.build_digital_intelligence()
         with self.session.begin():
             session_ids = [context.session.id for context in self.contexts.values()]
             if session_ids:

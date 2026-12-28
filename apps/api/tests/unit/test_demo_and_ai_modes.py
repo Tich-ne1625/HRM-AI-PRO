@@ -10,6 +10,21 @@ from app.modules.ai.demo_provider import DemoAdvisoryProvider
 from app.modules.coaching.demo_provider import DemoCoachingProvider
 
 
+@pytest.fixture(autouse=True)
+def _clear_ai_and_demo_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (
+        "AI_MODE",
+        "EMBEDDING_MODE",
+        "DEMO_MODE",
+        "DEMO_PASSWORD",
+        "GITHUB_WEBHOOK_SECRET",
+        "GEMINI_ENABLED",
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 def _base_settings(**kwargs: Any) -> Settings:
     return Settings(
         _env_file=None,

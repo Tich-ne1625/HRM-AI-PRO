@@ -15,6 +15,8 @@ from app.modules.collaboration.models import ChatMessage, InternalPost, PostComm
 from app.modules.employees.handover_models import ManagerHandover
 from app.modules.employees.models import Employee, EmploymentStatus
 from app.modules.feedback.models import AssignmentStatus, Feedback, FeedbackAssignment, Relationship
+from app.modules.ingestion.models import IngestionEvent
+from app.modules.intelligence.models import KnowledgeChunk, KpiRiskPrediction
 from app.modules.kpis.models import EmployeeKPI, KPIDefinition, KPIDirection
 from app.modules.notifications.models import Notification
 from app.modules.organization.models import Department, Position
@@ -80,9 +82,12 @@ __all__ = [
     "Feedback",
     "FeedbackAssignment",
     "GoalAmendment",
+    "IngestionEvent",
     "InternalPost",
     "KPIDefinition",
     "KPIDirection",
+    "KnowledgeChunk",
+    "KpiRiskPrediction",
     "LoginLimit",
     "ManagerHandover",
     "Measurement",

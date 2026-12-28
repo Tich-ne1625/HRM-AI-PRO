@@ -24,6 +24,8 @@ from app.modules.employees.router import router as employees_router
 from app.modules.feedback.router import router as feedback_router
 from app.modules.health.router import router as health_router
 from app.modules.health.service import ReadinessService
+from app.modules.ingestion.router import router as ingestion_router
+from app.modules.intelligence.router import router as intelligence_router
 from app.modules.kpis.allocation_router import router as allocation_router
 from app.modules.kpis.router import router as kpis_router
 from app.modules.notifications.realtime import NotificationHub
@@ -98,6 +100,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(coaching_router)
     app.include_router(settlement_router)
     app.include_router(demo_router)
+    app.include_router(ingestion_router)
+    app.include_router(intelligence_router)
     return app
 
 
