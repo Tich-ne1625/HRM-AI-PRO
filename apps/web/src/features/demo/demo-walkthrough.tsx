@@ -104,8 +104,8 @@ export function DemoWalkthrough() {
         resetApiSession();
         const nextUser = await demoApi.switchAccount(item.email);
         resetApiSession();
-        cache.clear();
         cache.setQueryData(["auth", "me"], nextUser);
+        cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       }
       return item;
     },
@@ -121,7 +121,8 @@ export function DemoWalkthrough() {
     mutationFn: demoApi.reset,
     onSuccess: async () => {
       resetApiSession();
-      cache.clear();
+      cache.setQueryData(["auth", "me"], null);
+      cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       setDone([]);
       setConfirmReset(false);
       setOpen(false);

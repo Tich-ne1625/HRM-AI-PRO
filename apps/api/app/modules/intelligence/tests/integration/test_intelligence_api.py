@@ -1,13 +1,17 @@
 from __future__ import annotations
 
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
 
+from app.modules.intelligence.engine import train_and_evaluate
 from app.modules.intelligence.models import KnowledgeChunk, KpiRiskPrediction
 from app.modules.intelligence.tests.integration.conftest import IntelligenceWorld
+from app.modules.progress.models import ProgressSnapshot
 
 
 @pytest.mark.integration
@@ -259,5 +263,160 @@ def test_local_fastembed_init_failure_returns_503(
     resp = intelligence_world.client("hr").post("/api/v1/intelligence/rag/reindex", json={})
     assert resp.status_code == 503
     assert resp.json()["error"]["code"] == "embedding_provider_unavailable"
+
+
+@pytest.mark.integration
+def test_risk_cached_read_avoids_retrain_and_db_writes_and_refresh_recomputes(
+    intelligence_world: IntelligenceWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.modules.intelligence import use_cases
+
+    use_cases.invalidate_ml_cache()
+
+    # Warm up persisted predictions for all 3 active plans
+    warm_resp = intelligence_world.client("hr").get("/api/v1/intelligence/risk")
+    assert warm_resp.status_code == 200
+    warm_data = warm_resp.json()
+    assert len(warm_data["items"]) == 3
+    warm_by_plan = {item["work_plan_id"]: item for item in warm_data["items"]}
+
+    train_calls = 0
+    original_train = train_and_evaluate
+
+    def _spy_train(*args: Any, **kwargs: Any) -> Any:
+        nonlocal train_calls
+        train_calls += 1
+        return original_train(*args, **kwargs)
+
+    monkeypatch.setattr(use_cases, "train_and_evaluate", _spy_train)
+
+    write_sql: list[str] = []
+
+    def _before_execute(
+        conn: Any,
+        cursor: Any,
+        statement: str,
+        parameters: Any,
+        context: Any,
+        executemany: bool,
+    ) -> None:
+        upper = statement.lstrip().upper()
+        if upper.startswith(("INSERT", "UPDATE", "DELETE")):
+            write_sql.append(statement)
+
+    event.listen(intelligence_world.engine, "before_cursor_execute", _before_execute)
+    try:
+        # Cached reads (refresh=False default) across HR, MANAGER, EMPLOYEE
+        for actor, expected_count in (("hr", 3), ("mgr_tech", 2), ("alice", 1)):
+            cached_resp = intelligence_world.client(actor).get("/api/v1/intelligence/risk")
+            assert cached_resp.status_code == 200
+            cached_items = cached_resp.json()["items"]
+            assert len(cached_items) == expected_count
+            for item in cached_items:
+                expected = warm_by_plan[item["work_plan_id"]]
+                assert item["id"] == expected["id"]
+                assert item["predicted_at"] == expected["predicted_at"]
+                assert item["risk_score"] == expected["risk_score"]
+                assert item["risk_level"] == expected["risk_level"]
+                assert item["top_factors"] == expected["top_factors"]
+                assert item["top_reasons_vi"] == expected["top_reasons_vi"]
+                assert item["features"] == expected["features"]
+
+        assert train_calls == 0
+        assert write_sql == []
+
+        # Explicit refresh=true retrains and replaces persisted predictions
+        refresh_resp = intelligence_world.client("hr").get(
+            "/api/v1/intelligence/risk?refresh=true"
+        )
+        assert refresh_resp.status_code == 200
+        refreshed_by_plan = {
+            item["work_plan_id"]: item for item in refresh_resp.json()["items"]
+        }
+        assert train_calls == 1
+        assert any("kpi_risk_predictions" in stmt for stmt in write_sql)
+        for plan_id, item in refreshed_by_plan.items():
+            assert item["id"] != warm_by_plan[plan_id]["id"]
+
+        # Inserting a newer ProgressSnapshot invalidates freshness on next GET /risk
+        train_calls = 0
+        write_sql.clear()
+        alice_plan_id = UUID(intelligence_world.plans["alice"])
+        with Session(intelligence_world.engine) as session, session.begin():
+            session.add(
+                ProgressSnapshot(
+                    plan_id=alice_plan_id,
+                    version=3,
+                    data={"goals": [{"actual": "95", "target": "100"}]},
+                    content_hash="hash3-alice",
+                    created_at=datetime.now(UTC) + timedelta(seconds=2),
+                )
+            )
+        write_sql.clear()
+
+        alice_resp = intelligence_world.client("alice").get("/api/v1/intelligence/risk")
+        assert alice_resp.status_code == 200
+        alice_item = alice_resp.json()["items"][0]
+        assert alice_item["features"]["progress_ratio"] == 0.95
+        assert alice_item["id"] != refreshed_by_plan[str(alice_plan_id)]["id"]
+        assert train_calls == 1
+
+        # TTL expiry (> 60s old predicted_at) also triggers recompute
+        train_calls = 0
+        write_sql.clear()
+        with Session(intelligence_world.engine) as session, session.begin():
+            session.execute(
+                update(KpiRiskPrediction).values(
+                    predicted_at=datetime.now(UTC) - timedelta(seconds=120)
+                )
+            )
+        write_sql.clear()
+
+        ttl_resp = intelligence_world.client("hr").get("/api/v1/intelligence/risk")
+        assert ttl_resp.status_code == 200
+        # DB predictions expired -> recomputed & persisted, while ML model cache hit avoided retrain
+        assert train_calls == 0
+        assert any("kpi_risk_predictions" in stmt for stmt in write_sql)
+        ttl_by_plan = {item["work_plan_id"]: item for item in ttl_resp.json()["items"]}
+        assert ttl_by_plan[str(alice_plan_id)]["id"] != alice_item["id"]
+    finally:
+        event.remove(intelligence_world.engine, "before_cursor_execute", _before_execute)
+
+
+@pytest.mark.integration
+def test_ml_metrics_caches_model_and_rag_reindex_invalidates(
+    intelligence_world: IntelligenceWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.modules.intelligence import use_cases
+
+    use_cases.invalidate_ml_cache()
+    train_calls = 0
+    original_train = train_and_evaluate
+
+    def _spy_train(*args: Any, **kwargs: Any) -> Any:
+        nonlocal train_calls
+        train_calls += 1
+        return original_train(*args, **kwargs)
+
+    monkeypatch.setattr(use_cases, "train_and_evaluate", _spy_train)
+
+    r1 = intelligence_world.client("hr").get("/api/v1/intelligence/ml/metrics")
+    assert r1.status_code == 200
+    assert train_calls == 1
+
+    r2 = intelligence_world.client("alice").get("/api/v1/intelligence/ml/metrics")
+    assert r2.status_code == 200
+    assert r2.json() == r1.json()
+    assert train_calls == 1
+
+    reindex_resp = intelligence_world.client("hr").post(
+        "/api/v1/intelligence/rag/reindex", json={}
+    )
+    assert reindex_resp.status_code == 200
+
+    r3 = intelligence_world.client("hr").get("/api/v1/intelligence/ml/metrics")
+    assert r3.status_code == 200
+    assert train_calls == 2
+
 
 

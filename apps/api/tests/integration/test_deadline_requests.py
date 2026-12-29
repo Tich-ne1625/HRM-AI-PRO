@@ -360,5 +360,5 @@ def test_downgrade_refuses_to_erase_deadline_history(flow):
     with pytest.raises(RuntimeError, match="Keep deadline history"):
         migration.downgrade(Config(str(ALEMBIC_INI)), "20261206_0014")
     with flow["world"].engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0018"
         assert connection.scalar(text("SELECT count(*) FROM work_deadline_requests")) == 1

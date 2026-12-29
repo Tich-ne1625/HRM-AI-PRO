@@ -48,12 +48,14 @@ def get_risk_predictions(
     request: Request,
     response: Response,
     cycle_id: UUID | None = None,
+    refresh: bool = False,
 ) -> RiskOverviewResponse:
     response.headers["Cache-Control"] = "no-store"
     return service.get_risk_overview(
         context=context,
         cycle_id=cycle_id,
         request_id=request.state.request_id,
+        refresh=refresh,
     )
 
 

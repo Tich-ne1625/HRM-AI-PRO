@@ -3,20 +3,46 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { SparklesIcon } from "../../components/icons";
+import {
+  ActivityIcon,
+  SearchIcon,
+  SparklesIcon,
+  UploadCloudIcon,
+} from "../../components/icons";
 import { useAuth } from "../auth/auth-provider";
 import { coachingApi, type Anchor } from "../coaching/api";
 import { CoachingPanel } from "../coaching/panel";
+import { IngestionPanel } from "../intelligence/ingestion-panel";
+import { RagPanel } from "../intelligence/rag-panel";
+import { RiskPanel } from "../intelligence/risk-panel";
 import { Pagination } from "../organization/shared";
 import { WorkspaceDialog } from "../workspace/dialog";
 import { SavedAIReports } from "./reports";
 
-export function AIHub() {
+export type HubTab = "coaching" | "rag" | "risk" | "ingestion" | "advisory";
+
+function parseHubTab(raw: string | null | undefined): HubTab {
+  if (raw === "rag" || raw === "risk" || raw === "ingestion" || raw === "advisory" || raw === "coaching") {
+    return raw;
+  }
+  return "coaching";
+}
+
+export function AIHub({ initialTab }: { initialTab?: string } = {}) {
   const { user } = useAuth();
-  const [tab, setTab] = useState<"coaching" | "advisory">("coaching");
+  const [selectedTab, setSelectedTab] = useState<HubTab>(() => {
+    if (initialTab) return parseHubTab(initialTab);
+    if (typeof window !== "undefined") {
+      return parseHubTab(new URLSearchParams(window.location.search).get("tab"));
+    }
+    return "coaching";
+  });
   const [page, setPage] = useState(1);
   const [selectedAnchor, setSelectedAnchor] = useState<Anchor | null>(null);
   const [chosenContext, setChosenContext] = useState("");
+  const canIngest = !!user && ["HR", "MANAGER"].includes(user.role);
+  const tab: HubTab = selectedTab === "ingestion" && !canIngest ? "coaching" : selectedTab;
+  const setTab = setSelectedTab;
 
   if (!user || !["HR", "MANAGER", "EMPLOYEE"].includes(user.role)) {
     return (
@@ -46,6 +72,7 @@ export function AIHub() {
           <button
             type="button"
             role="tab"
+            data-testid="ai-tab-coaching"
             aria-selected={tab === "coaching"}
             onClick={() => setTab("coaching")}
           >
@@ -55,6 +82,39 @@ export function AIHub() {
           <button
             type="button"
             role="tab"
+            data-testid="ai-tab-rag"
+            aria-selected={tab === "rag"}
+            onClick={() => setTab("rag")}
+          >
+            <SearchIcon size={15} />
+            <span>Hỏi đáp RAG có trích dẫn</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="ai-tab-risk"
+            aria-selected={tab === "risk"}
+            onClick={() => setTab("risk")}
+          >
+            <ActivityIcon size={15} />
+            <span>Dự báo rủi ro KPI (ML)</span>
+          </button>
+          {canIngest && (
+            <button
+              type="button"
+              role="tab"
+              data-testid="ai-tab-ingestion"
+              aria-selected={tab === "ingestion"}
+              onClick={() => setTab("ingestion")}
+            >
+              <UploadCloudIcon size={15} />
+              <span>Đồng bộ dữ liệu KPI</span>
+            </button>
+          )}
+          <button
+            type="button"
+            role="tab"
+            data-testid="ai-tab-advisory"
             aria-selected={tab === "advisory"}
             onClick={() => setTab("advisory")}
           >
@@ -63,7 +123,7 @@ export function AIHub() {
         </div>
       </section>
 
-      {tab === "coaching" ? (
+      {tab === "coaching" && (
         <CoachingHubSection
           userId={user.id}
           role={user.role}
@@ -73,9 +133,11 @@ export function AIHub() {
           setChosenContext={setChosenContext}
           openAnchor={setSelectedAnchor}
         />
-      ) : (
-        <SavedAIReports />
       )}
+      {tab === "rag" && <RagPanel />}
+      {tab === "risk" && <RiskPanel />}
+      {tab === "ingestion" && canIngest && <IngestionPanel />}
+      {tab === "advisory" && <SavedAIReports />}
 
       {selectedAnchor && (
         <WorkspaceDialog

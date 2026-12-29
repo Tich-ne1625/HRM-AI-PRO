@@ -137,7 +137,7 @@ describe("DemoWalkthrough", () => {
     mocks.switchAccount.mockResolvedValue(nextUser);
     const user = userEvent.setup();
     const { cache } = mount();
-    const clearSpy = vi.spyOn(cache, "clear");
+    const removeSpy = vi.spyOn(cache, "removeQueries");
     const setQuerySpy = vi.spyOn(cache, "setQueryData");
 
     await user.click(await screen.findByRole("button", { name: "Mở kịch bản hướng dẫn demo 5 bước" }));
@@ -147,8 +147,8 @@ describe("DemoWalkthrough", () => {
 
     await waitFor(() => expect(mocks.switchAccount).toHaveBeenCalledWith("binh.demo@example.com"));
     expect(mocks.resetApiSession).toHaveBeenCalledTimes(2);
-    expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(setQuerySpy).toHaveBeenCalledWith(["auth", "me"], nextUser);
+    expect(removeSpy).toHaveBeenCalledWith({ predicate: expect.any(Function) });
     expect(mocks.push).toHaveBeenCalledWith("/work-management");
     expect(
       screen.getByRole("button", { name: "Mở kịch bản hướng dẫn demo 5 bước" }).textContent,
@@ -172,7 +172,8 @@ describe("DemoWalkthrough", () => {
     mocks.reset.mockResolvedValue({ status: "ok" });
     const user = userEvent.setup();
     const { cache } = mount();
-    const clearSpy = vi.spyOn(cache, "clear");
+    const removeSpy = vi.spyOn(cache, "removeQueries");
+    const setQuerySpy = vi.spyOn(cache, "setQueryData");
 
     await user.click(await screen.findByRole("button", { name: "Mở kịch bản hướng dẫn demo 5 bước" }));
     await user.click(screen.getAllByRole("button", { name: "Đánh dấu xong" })[0]!);
@@ -190,7 +191,8 @@ describe("DemoWalkthrough", () => {
 
     await waitFor(() => expect(mocks.reset).toHaveBeenCalledTimes(1));
     expect(mocks.resetApiSession).toHaveBeenCalledTimes(1);
-    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(setQuerySpy).toHaveBeenCalledWith(["auth", "me"], null);
+    expect(removeSpy).toHaveBeenCalledWith({ predicate: expect.any(Function) });
     expect(mocks.push).toHaveBeenCalledWith("/login");
     expect(
       screen.getByRole("button", { name: "Mở kịch bản hướng dẫn demo 5 bước" }).textContent,

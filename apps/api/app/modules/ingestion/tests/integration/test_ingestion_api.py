@@ -5,6 +5,7 @@ import hmac
 import io
 import json
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import pytest
 from openpyxl import Workbook  # type: ignore[import-untyped]
@@ -14,9 +15,10 @@ from sqlalchemy.orm import Session
 from app.modules.audit.models import AuditLog
 from app.modules.ingestion.models import IngestionEvent
 from app.modules.ingestion.tests.integration.conftest import IngestionWorld
-from app.modules.progress.models import Measurement, ProgressSnapshot
-from app.modules.review_cycles.models import CycleStatus, ReviewCycle
-from app.modules.work_management.models import EvidenceSubmission
+from app.modules.progress.models import Measurement, ProgressEvent, ProgressSnapshot
+from app.modules.review_cycles.models import CycleParticipant, CycleStatus, ReviewCycle
+from app.modules.review_settlement.evidence import collect as collect_settlement_evidence
+from app.modules.work_management.models import EvidenceSubmission, WorkPlan
 
 BASE = "/api/v1/ingestion"
 
@@ -457,3 +459,76 @@ def test_ingestion_edge_cases_and_error_paths(ingestion_world: IngestionWorld) -
         session.execute(update(ReviewCycle).values(status=CycleStatus.CLOSED))
     no_plans_resp = hr.post(f"{BASE}/simulate-sync", json={})
     assert no_plans_resp.status_code == 409
+
+
+@pytest.mark.integration
+def test_ingested_measurement_emits_verify_event_and_passes_settlement_evidence(
+    ingestion_world: IngestionWorld,
+) -> None:
+    hr = ingestion_world.client("hr")
+    engine = ingestion_world.engine
+    alice_plan_id = UUID(str(ingestion_world.plans["alice"]["id"]))
+    today = datetime.now(UTC).date()
+
+    resp = hr.post(
+        f"{BASE}/batch-upload",
+        json={
+            "idempotency_key": "batch-settlement-verify-1",
+            "rows": [
+                {
+                    "employee_code": "NV-ALICE",
+                    "kpi_code": "KPI-DELIVERY",
+                    "period_date": today.isoformat(),
+                    "value": 5,
+                    "source_key": "jira:sprint-10:alice",
+                    "note": "Sprint 10 delivered items",
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["records_processed"] == 1
+
+    with Session(engine) as session:
+        measurement = session.scalar(
+            select(Measurement).where(
+                Measurement.plan_id == alice_plan_id,
+                Measurement.source_key == "jira:sprint-10:alice",
+            )
+        )
+        assert measurement is not None
+        assert measurement.status == "VERIFIED"
+
+        verify_event = session.scalar(
+            select(ProgressEvent).where(
+                ProgressEvent.plan_id == alice_plan_id,
+                ProgressEvent.measurement_id == measurement.id,
+                ProgressEvent.kind == "measurement.verify",
+            )
+        )
+        assert verify_event is not None
+        assert verify_event.payload.get("number") == 1
+        assert verify_event.payload.get("private") is False
+
+        plan = session.get(WorkPlan, alice_plan_id)
+        assert plan is not None
+        participant = session.scalar(
+            select(CycleParticipant).where(CycleParticipant.id == plan.participant_id)
+        )
+        assert participant is not None
+        cycle = session.scalar(select(ReviewCycle).where(ReviewCycle.id == participant.cycle_id))
+        assert cycle is not None
+
+        evidence = collect_settlement_evidence(session, plan, participant, cycle)
+        issue_codes = [issue["code"] for issue in evidence["issues"]]
+        assert "source_verification_missing" not in issue_codes
+
+        matching_sources = [
+            src
+            for goal in evidence["bundle"]["progress"]["goals"]
+            for src in goal["sources"]
+            if src["measurement_id"] == str(measurement.id)
+        ]
+        assert len(matching_sources) == 1
+        assert matching_sources[0]["verification_event_id"] == str(verify_event.id)
+        assert matching_sources[0]["verified_at"] == verify_event.created_at.isoformat()

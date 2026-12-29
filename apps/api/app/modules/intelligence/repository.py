@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -214,15 +214,83 @@ class IntelligenceRepository:
             )
         return result
 
+    def _latest_plan_activity_at(self, work_plan_ids: Sequence[UUID]) -> datetime | None:
+        stmt = select(
+            select(func.max(ProgressSnapshot.created_at))
+            .where(ProgressSnapshot.plan_id.in_(work_plan_ids))
+            .scalar_subquery(),
+            select(func.max(WorkPlan.created_at))
+            .where(WorkPlan.id.in_(work_plan_ids))
+            .scalar_subquery(),
+            select(func.max(WorkItem.created_at))
+            .where(WorkItem.plan_id.in_(work_plan_ids))
+            .scalar_subquery(),
+            select(func.max(WorkDeadlineRequest.requested_at))
+            .join(WorkItem, WorkDeadlineRequest.work_item_id == WorkItem.id)
+            .where(WorkItem.plan_id.in_(work_plan_ids))
+            .scalar_subquery(),
+            select(func.max(WorkDeadlineRequest.resolved_at))
+            .join(WorkItem, WorkDeadlineRequest.work_item_id == WorkItem.id)
+            .where(WorkItem.plan_id.in_(work_plan_ids))
+            .scalar_subquery(),
+        )
+        timestamps = [ts for ts in self.session.execute(stmt).one() if ts is not None]
+        return max(timestamps) if timestamps else None
+
+    def load_fresh_risk_predictions(
+        self,
+        *,
+        cycle_id: UUID,
+        work_plan_ids: Sequence[UUID],
+        model_version: str,
+        now: datetime,
+        ttl_seconds: int = 60,
+    ) -> dict[UUID, KpiRiskPrediction] | None:
+        if not work_plan_ids:
+            return {}
+        target_ids = list(dict.fromkeys(work_plan_ids))
+        rows = self.session.scalars(
+            select(KpiRiskPrediction)
+            .where(
+                KpiRiskPrediction.cycle_id == cycle_id,
+                KpiRiskPrediction.work_plan_id.in_(target_ids),
+                KpiRiskPrediction.model_version == model_version,
+            )
+            .order_by(KpiRiskPrediction.predicted_at.desc(), KpiRiskPrediction.id.asc())
+        ).all()
+        by_plan: dict[UUID, KpiRiskPrediction] = {}
+        for row in rows:
+            by_plan.setdefault(row.work_plan_id, row)
+
+        if len(by_plan) != len(target_ids):
+            return None
+
+        earliest_predicted_at = min(row.predicted_at for row in by_plan.values())
+        if earliest_predicted_at < now - timedelta(seconds=ttl_seconds):
+            return None
+
+        latest_activity = self._latest_plan_activity_at(target_ids)
+        if latest_activity is not None and earliest_predicted_at < latest_activity:
+            return None
+
+        return by_plan
+
     def replace_risk_predictions(
         self,
         *,
         cycle_id: UUID,
         scored_items: list[tuple[PlanRiskInput, ScoredPlanRisk]],
         model_version: str,
+        predicted_at: datetime | None = None,
     ) -> list[KpiRiskPrediction]:
         if not scored_items:
             return []
+        if self.session.get_bind().dialect.name == "postgresql":
+            lock_key = cycle_id.int & ((1 << 63) - 1)
+            self.session.execute(
+                text("SELECT pg_advisory_xact_lock(:lock_key)"),
+                {"lock_key": lock_key},
+            )
         plan_uuids = [UUID(item.work_plan_id) for item, _ in scored_items]
         self.session.execute(
             delete(KpiRiskPrediction).where(
@@ -230,6 +298,7 @@ class IntelligenceRepository:
                 KpiRiskPrediction.work_plan_id.in_(plan_uuids),
             )
         )
+        ts = predicted_at or datetime.now(UTC)
         rows: list[KpiRiskPrediction] = []
         for item, scored in scored_items:
             row = KpiRiskPrediction(
@@ -242,6 +311,7 @@ class IntelligenceRepository:
                 risk_level=scored.risk_level,
                 top_factors_json=scored.top_factors,
                 model_version=model_version,
+                predicted_at=ts,
             )
             self.session.add(row)
             rows.append(row)

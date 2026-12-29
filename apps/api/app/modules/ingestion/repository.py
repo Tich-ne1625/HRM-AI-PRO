@@ -470,7 +470,7 @@ class IngestionRepository:
             actor_id=author_id,
             client_request_id=uuid4(),
             request_hash=request_hash,
-            kind="ingestion.measurement",
+            kind="measurement.verify",
             body=note,
             payload={
                 "target_id": str(measurement.id),

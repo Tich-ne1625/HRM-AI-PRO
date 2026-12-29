@@ -9,6 +9,7 @@ import {
   SparklesIcon,
 } from "../../components/icons";
 import { useAuth } from "../auth/auth-provider";
+import { RiskPanel } from "../intelligence/risk-panel";
 import Link from "../workspace/detail-link";
 import { RecentActivities } from "./activities";
 import { dashboardApi } from "./api";
@@ -527,6 +528,12 @@ export function DashboardOverview() {
                 Xem kết quả & giải trình trong kỳ →
               </Link>
             </section>
+          )}
+          {!admin && (
+            <RiskPanel
+              cycleId={data.continuous ? data.selected_cycle?.id : undefined}
+              compact
+            />
           )}
           <RecentActivities items={data.recent_activities ?? []} admin={admin} />
         </>

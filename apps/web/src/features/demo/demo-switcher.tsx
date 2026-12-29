@@ -35,8 +35,8 @@ export function DemoRoleSwitcher() {
     },
     onSuccess: async (nextUser) => {
       resetApiSession();
-      cache.clear();
       cache.setQueryData(["auth", "me"], nextUser);
+      cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       setOpen(false);
       await cache.invalidateQueries({ queryKey: ["demo", "status"] });
       router.push("/dashboard");

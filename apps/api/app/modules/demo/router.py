@@ -236,12 +236,22 @@ def advance_cycle_timeline(
             schedule["input_cutoff_at"] = (now - timedelta(hours=3)).isoformat()
             schedule["verification_due_at"] = (now - timedelta(hours=1)).isoformat()
             schedule["response_due_at"] = (now + timedelta(hours=72)).isoformat()
+            cycle.workflow_schedule = schedule
         elif body.stage == "RESPONSE_DUE":
             past_due = now - timedelta(hours=1)
-            schedule["acknowledgement_due_at"] = (now - timedelta(days=10)).isoformat()
-            schedule["input_cutoff_at"] = (now - timedelta(hours=5)).isoformat()
-            schedule["verification_due_at"] = (now - timedelta(hours=3)).isoformat()
-            schedule["response_due_at"] = past_due.isoformat()
+            raw_verify = schedule.get("verification_due_at")
+            already_past_verify = False
+            if isinstance(raw_verify, str):
+                parsed_verify = datetime.fromisoformat(raw_verify)
+                if parsed_verify.tzinfo is None:
+                    parsed_verify = parsed_verify.replace(tzinfo=UTC)
+                already_past_verify = parsed_verify <= now
+            if not already_past_verify:
+                schedule["acknowledgement_due_at"] = (now - timedelta(days=10)).isoformat()
+                schedule["input_cutoff_at"] = (now - timedelta(hours=5)).isoformat()
+                schedule["verification_due_at"] = (now - timedelta(hours=3)).isoformat()
+                schedule["response_due_at"] = past_due.isoformat()
+                cycle.workflow_schedule = schedule
             part_ids = list(
                 session.scalars(
                     select(CycleParticipant.id).where(CycleParticipant.cycle_id == cycle.id)
@@ -263,8 +273,8 @@ def advance_cycle_timeline(
             schedule["input_cutoff_at"] = (now + timedelta(days=46)).isoformat()
             schedule["verification_due_at"] = (now + timedelta(days=50)).isoformat()
             schedule["response_due_at"] = (now + timedelta(days=55)).isoformat()
+            cycle.workflow_schedule = schedule
 
-        cycle.workflow_schedule = schedule
         cycle.version += 1
         AuditWriter().record(
             session,

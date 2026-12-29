@@ -185,7 +185,7 @@ describe("DemoRoleSwitcher", () => {
     mocks.switchAccount.mockResolvedValue(nextUser);
     const user = userEvent.setup();
     const { cache } = mount();
-    const clearSpy = vi.spyOn(cache, "clear");
+    const removeSpy = vi.spyOn(cache, "removeQueries");
     const setQuerySpy = vi.spyOn(cache, "setQueryData");
     const invalidateSpy = vi.spyOn(cache, "invalidateQueries");
 
@@ -195,8 +195,8 @@ describe("DemoRoleSwitcher", () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.switchAccount.mock.calls[0]?.[0]).toBe("manager.demo@example.com");
     expect(mocks.resetApiSession).toHaveBeenCalledTimes(2);
-    expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(setQuerySpy).toHaveBeenCalledWith(["auth", "me"], nextUser);
+    expect(removeSpy).toHaveBeenCalledWith({ predicate: expect.any(Function) });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["demo", "status"] });
     expect(screen.queryByRole("menu")).toBeNull();
   });

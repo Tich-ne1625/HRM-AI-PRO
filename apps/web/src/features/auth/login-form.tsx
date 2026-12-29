@@ -76,8 +76,8 @@ export function LoginForm({ demoEnabled = true }: { demoEnabled?: boolean }) {
       resetApiSession();
       const nextUser = await demoApi.switchAccount(email);
       resetApiSession();
-      cache?.clear();
       cache?.setQueryData(["auth", "me"], nextUser);
+      cache?.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
       router.replace(target);
     } catch {
       setError("Không thể đăng nhập nhanh tài khoản demo này.");

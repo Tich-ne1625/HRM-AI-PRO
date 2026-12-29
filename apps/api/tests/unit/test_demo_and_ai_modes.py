@@ -206,3 +206,73 @@ def test_demo_and_showcase_audit_metadata_passes_allowlist() -> None:
         "req-2",
         {"version": 2, "status": "VERIFICATION_DUE"},
     )
+
+
+def test_advance_cycle_response_due_preserves_schedule_when_verification_already_past(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from uuid import uuid4
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.database import get_db_session
+    from app.core.errors import register_error_handling
+    from app.core.policies import AuthContext, get_auth_context
+    from app.models import AuthSession, ReviewCycle, SettlementReview, User, UserRole
+    from app.modules.demo import router as demo_router
+
+    now = datetime.now(UTC)
+    original_schedule = {
+        "timezone": "Asia/Ho_Chi_Minh",
+        "acknowledgement_due_at": (now - timedelta(days=10)).isoformat(),
+        "input_cutoff_at": (now - timedelta(hours=3)).isoformat(),
+        "verification_due_at": (now - timedelta(hours=1)).isoformat(),
+        "response_due_at": (now + timedelta(hours=72)).isoformat(),
+    }
+    cycle_id = uuid4()
+    cycle = ReviewCycle(
+        id=cycle_id,
+        name="Q4",
+        workflow_mode="CONTINUOUS",
+        workflow_schedule=dict(original_schedule),
+        version=2,
+    )
+    sr_published = SettlementReview(
+        id=uuid4(),
+        participant_id=uuid4(),
+        status="PUBLISHED",
+        finalized_at=None,
+        response_due_at=now + timedelta(hours=72),
+    )
+
+    session = MagicMock()
+    session.begin.return_value.__enter__.return_value = None
+    session.begin.return_value.__exit__.return_value = False
+    session.get.return_value = cycle
+    session.scalars.side_effect = [[sr_published.participant_id], [sr_published]]
+
+    app = FastAPI()
+    app.state.settings = _base_settings(app_env="test", demo_mode=True)
+    register_error_handling(app)
+    app.include_router(demo_router.router)
+    app.dependency_overrides[get_db_session] = lambda: session
+    hr_user = User(id=uuid4(), email="hr.demo@example.com", role=UserRole.HR, is_active=True)
+    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+        user=hr_user, family_id=uuid4(), session=AuthSession()
+    )
+    monkeypatch.setattr(demo_router, "require_csrf", lambda _req, _sess: None)
+    monkeypatch.setattr(demo_router, "AuditWriter", lambda: SimpleNamespace(record=lambda *a: None))
+
+    resp = TestClient(app, headers={"Origin": "http://testserver"}).post(
+        f"/api/v1/demo/advance-cycle/{cycle_id}",
+        json={"stage": "RESPONSE_DUE"},
+    )
+    assert resp.status_code == 200
+    assert cycle.workflow_schedule == original_schedule
+    assert resp.json()["schedule"] == original_schedule
+    assert sr_published.response_due_at is not None
+    assert sr_published.response_due_at < now
