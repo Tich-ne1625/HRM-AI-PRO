@@ -90,9 +90,9 @@ def test_api_image_resolves_runtime_dependencies_with_lock_constraints() -> None
 
 
 def test_ci_verifies_restart_persistence_and_final_image_contents() -> None:
-    workflow = (REPOSITORY_ROOT / ".github" / "workflows" / "phase1-ci.yml").read_text(
-        encoding="utf-8"
-    )
+    workflow = (
+        REPOSITORY_ROOT / "docs" / "archive" / "workflows" / "phase1-ci.yml"
+    ).read_text(encoding="utf-8")
 
     assert "Verify persistence across normal restart" in workflow
     assert "SELECT version_num FROM alembic_version" in workflow
@@ -109,6 +109,21 @@ def test_ci_verifies_restart_persistence_and_final_image_contents() -> None:
     )
     assert postgres_only_start < revision_after_restart < full_stack_restart
     assert "Inspect final images" in workflow
+
+
+def test_stage4_ci_workflows_enforce_pgvector_coverage_e2e_and_perf() -> None:
+    ci_pr = (REPOSITORY_ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(
+        encoding="utf-8"
+    )
+    ci_e2e_perf = (
+        REPOSITORY_ROOT / ".github" / "workflows" / "ci-e2e-perf.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "pgvector/pgvector:pg16" in ci_pr
+    assert "--cov-fail-under=90" in ci_pr
+    assert "seed_showcase --reset" in ci_e2e_perf
+    assert "playwright test" in ci_e2e_perf
+    assert "k6" in ci_e2e_perf
 
 
 def _compose() -> dict[str, Any]:

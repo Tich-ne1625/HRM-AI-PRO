@@ -57,7 +57,7 @@ Sau khi đăng nhập, bấm nút **"Kịch bản Demo (0/5)"** ở góc dưới
 
 ---
 
-## 4. Cấu hình AI (`AI_MODE`)
+## 4. Cấu hình AI & Embedding (`AI_MODE`, `EMBEDDING_MODE`)
 
 - **`AI_MODE=demo_mock`** (mặc định khi demo): Dùng bộ tổng hợp AI có căn cứ, đọc dữ kiện thật từ database và trích dẫn đúng `source_ids` mà không cần mạng hay tốn quota. Gắn nhãn minh bạch là chế độ mô phỏng Demo.
 - **`AI_MODE=gemini`** (hoặc `auto` khi `GEMINI_ENABLED=true`): Gọi Google Gemini thật theo cấu hình trong `.env`:
@@ -69,20 +69,45 @@ GEMINI_API_KEY=<key của bạn>
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
+- **`EMBEDDING_MODE`** (vector 384 chiều cho `pgvector` HNSW RAG):
+  - `local_fastembed` (mặc định local trong `.env.example`): chạy mô hình `paraphrase-multilingual-MiniLM-L12-v2` ngay trên máy.
+  - `test_hash`: băm deterministic `<1ms` (dùng trong CI và kiểm thử tự động).
+  - `gemini`: gọi `text-embedding-004` (`384` chiều) khi bật Gemini.
+
+### Các mũi nhọn Công nghệ số (`/api/v1/ingestion/*` & `/api/v1/intelligence/*`)
+
+- **Đồng bộ dữ liệu KPI (`ingestion`):** `POST /api/v1/ingestion/webhooks/github` (HMAC-SHA256 + idempotency), `POST /api/v1/ingestion/batch-upload` (CSV/XLSX + khử trùng + phát hiện ngoại lai Z-score `|z| > 2.5`), `POST /api/v1/ingestion/simulate-sync`, `GET /api/v1/ingestion/events` (tại `/ai-reports?tab=ingestion`).
+- **ML Dự báo rủi ro KPI (`intelligence`):** `GET /api/v1/intelligence/risk` (`?refresh=true` để tính lại; cache TTL 60s), `GET /api/v1/intelligence/ml/metrics` (`StandardScaler + LogisticRegression`, 6 đặc trưng `CONTINUOUS`, Top 3 lý do tiếng Việt, Confusion Matrix `TP/TN/FP/FN` + Precision/Recall/F1 tại `/ai-reports?tab=risk`).
+- **RBAC-Filtered RAG (`intelligence`):** `POST /api/v1/intelligence/rag/reindex`, `POST /api/v1/intelligence/rag/query` (`pgvector` lọc SQL `WHERE` theo `SELF`/`TEAM`/`ALL` trước toán tử `<=>`, ẩn danh feedback `<3` tại `/ai-reports?tab=rag`).
+
 ---
 
-## 5. Tài liệu kỹ thuật & Kiểm thử
+## 5. Tài liệu kỹ thuật & Kiểm thử 5 tầng
 
+- **[Tổng quan Kiến trúc, Công nghệ số & Kiểm thử 5 tầng (Tài liệu bảo vệ)](docs/architecture-overview.vi.md)**
 - [Kiến trúc hệ thống](docs/architecture.md) · [Database](docs/database.md) · [API](docs/api.md)
 - [Vai trò và quy trình nghiệp vụ](docs/vai-tro-va-quy-trinh.vi.md) · [Triển khai & Kubernetes](docs/kubernetes.vi.md)
 - Tài liệu và compose lịch sử theo từng phase được lưu trữ gọn tại `docs/archive/` và `infrastructure/docker/archive/`.
 
-Chạy kiểm thử nhanh:
+Chạy kiểm thử 5 tầng (chi tiết số đo xem tại [docs/architecture-overview.vi.md](docs/architecture-overview.vi.md)):
 
 ```powershell
-# Backend unit tests
-cd apps/api; .venv/Scripts/pytest.exe tests/unit -q
+# Tầng 1 & 2: Backend Static, Unit & Integration (>= 90% coverage trên pgvector:pg16)
+cd apps/api
+.venv\Scripts\ruff.exe check app tests ..\..\tests\api
+.venv\Scripts\mypy.exe app
+$env:EMBEDDING_MODE="test_hash"; $env:AI_MODE="demo_mock"
+.venv\Scripts\pytest.exe app/modules tests/unit -m "not integration" --cov=app --cov-report= --junitxml=../../test-reports/unit/backend-unit.xml
+.venv\Scripts\pytest.exe app/modules tests/integration -m "integration" --cov=app --cov-append --cov-report=term-missing --cov-fail-under=90 --junitxml=../../test-reports/integration/backend-integration.xml
 
-# Frontend typecheck, lint & unit tests
-cd apps/web; npm.cmd run typecheck; npm.cmd run lint; npm.cmd test -- --run
+# Tầng 3: API Contract (OpenAPI, ApiError, RBAC 4 roles, CSRF/HMAC)
+.venv\Scripts\pytest.exe ..\..\tests\api --junitxml=../../test-reports/api/api-contract.xml
+
+# Tầng 1 (Frontend): Typecheck, Lint & Vitest Coverage (>= 90% Statements & Lines)
+cd ..\web
+npm.cmd run typecheck; npm.cmd run lint; npm.cmd test -- --run --coverage
+
+# Tầng 4 & 5: Playwright E2E (5/5 specs) & k6 Performance (p95 < 500ms)
+cd ..\..\tests\e2e; npx.cmd playwright test
+cd ..\..; k6 run tests/performance/smoke-load.js --summary-export=test-reports/performance/k6-summary.json
 ```
