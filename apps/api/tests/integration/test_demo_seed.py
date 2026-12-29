@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.cli.seed_demo import ACCOUNTS, DemoBuilder, DemoConflict, email, seed_demo
+from app.cli.legacy.seed_demo import ACCOUNTS, DemoBuilder, DemoConflict, email, seed_demo
 from app.models import (
     AIAnalysis,
     AuditLog,

@@ -1,9 +1,10 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "../workspace/detail-link";
 import { useAuth } from "../auth/auth-provider";
+import { demoApi } from "../demo/api";
 import { Pagination } from "../organization/shared";
 import { ApiClientError } from "../../lib/api-client";
 import { useWorkCommand, WorkError } from "../work-management/workspace";
@@ -61,6 +62,11 @@ export function SettlementReport({employeeId, cycleId}: {employeeId: string; cyc
 function SettlementContent({row, page, setPage, reload}: {row: Settlement; page: number; setPage: (p: number) => void; reload: () => void}) {
   const {user} = useAuth();
   const [tab, setTab] = useState("Kết quả");
+  const demoStatus = useQuery({queryKey: ["demo", "status"], queryFn: demoApi.status, staleTime: 30_000, retry: false});
+  const advanceDemo = useMutation({
+    mutationFn: (stage: "VERIFICATION_DUE" | "RESPONSE_DUE") => demoApi.advanceCycle(row.cycle_id, stage),
+    onSuccess: () => reload(),
+  });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const body = drafts[tab] ?? "";
   const setBody = (value: string) => setDrafts(old => ({...old, [tab]: value}));
@@ -91,7 +97,23 @@ function SettlementContent({row, page, setPage, reload}: {row: Settlement; page:
   const next = row.status === "FINALIZED" ? "Hồ sơ đã khóa; chỉ đọc" : row.pending_questions ? "Quản lý cần trả lời giải trình" : row.status === "STALE" ? "Quản lý cần đối soát và công bố lại" : pub ? "Nhân viên xem và phản hồi; HR chốt sau hạn" : "Quản lý đối soát nguồn và công bố sau hạn xác minh";
   return <section className="auth-card wide settlement-report"><p className="eyebrow">KẾT QUẢ CUỐI KỲ · CONTINUOUS</p><h1>{row.display_name}</h1><p>{row.cycle_name} · <strong>{states[row.status] ?? row.status}</strong></p><p role="status">{next}</p>
     <p>Hạn xác minh: {time(row.schedule.verification_due_at, row.schedule.timezone)}. {row.response_due_at && <>Hạn phản hồi hiệu lực: <strong>{time(row.response_due_at, row.schedule.timezone)}</strong>.</>} Múi giờ: {row.schedule.timezone}.</p>
-    <button type="button" className="secondary" disabled={mutation.isPending} onClick={reload}>Kiểm tra trạng thái mới</button>
+    <div className="row-actions">
+      <button type="button" className="secondary" disabled={mutation.isPending} onClick={reload}>Kiểm tra trạng thái mới</button>
+      {demoStatus.data?.demo_mode && row.cycle_status === "ACTIVE" && row.status !== "FINALIZED" && (user?.role === "MANAGER" || user?.role === "HR") && (
+        <>
+          {user.role === "MANAGER" && !row.can_publish && (
+            <button type="button" className="secondary" disabled={advanceDemo.isPending} onClick={() => advanceDemo.mutate("VERIFICATION_DUE")}>
+              {advanceDemo.isPending ? "Đang mở…" : "Demo: Mở khóa công bố ngay"}
+            </button>
+          )}
+          {user.role === "HR" && row.publication && (
+            <button type="button" className="secondary" disabled={advanceDemo.isPending} onClick={() => advanceDemo.mutate("RESPONSE_DUE")}>
+              {advanceDemo.isPending ? "Đang mở…" : "Demo: Qua hạn 72h để chốt ngay"}
+            </button>
+          )}
+        </>
+      )}
+    </div>
     <nav className="context-tabs" aria-label="Hồ sơ kết quả cuối kỳ">{["Kết quả", "Căn cứ", "Giải trình & lịch sử"].map(t => <button className="secondary" key={t} aria-current={tab === t ? "page" : undefined} disabled={mutation.isPending} onClick={() => setTab(t)}>{t}</button>)}</nav>
     {tab === "Kết quả" && <><h2>{pub ? `Bản công bố ${pub.number}` : "Xem trước · chưa công bố"}</h2><Scores result={pub?.result ?? (!pub ? row.preview?.result ?? null : null)} />{pub && <p className="plain-text">{pub.body}</p>}{!pub && <p>Chỉ quản lý công bố nhận xét và căn cứ. HR chưa có hồ sơ để chốt.</p>}
       {can("acknowledge") && <button disabled={mutation.isPending} onClick={() => send("discuss", {publication_id: pub!.id, kind: "ACKNOWLEDGE"})}>Đã đọc kết quả</button>}<p>Đã đọc không có nghĩa là đồng ý với đánh giá.</p>

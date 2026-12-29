@@ -20,8 +20,8 @@ function useLogin() {
   const cache = useQueryClient();
   return useMutation({ mutationFn: authApi.login, onMutate: () => { resetApiSession(); }, onSuccess: (user) => {
     resetApiSession();
-    cache.clear();
     cache.setQueryData(["auth", "me"], user);
+    cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
   } });
 }
 
@@ -29,8 +29,8 @@ function useLogout() {
   const cache = useQueryClient();
   return useMutation({ mutationFn: authApi.logout, onMutate: () => { resetApiSession(); }, onSuccess: () => {
     resetApiSession();
-    cache.clear();
     cache.setQueryData(["auth", "me"], null);
+    cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
   } });
 }
 

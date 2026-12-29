@@ -591,7 +591,7 @@ def test_empty_upgrade_and_downgrade_preserve_all_previous_rows(auth_engine):
     from sqlalchemy import inspect
 
     from alembic import command as migration
-    from app.cli.seed_progress_demo import seed_progress_demo
+    from app.cli.legacy.seed_progress_demo import seed_progress_demo
 
     from .conftest import ALEMBIC_INI
 

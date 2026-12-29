@@ -153,13 +153,13 @@ class AIService:
             )
             allowed = (
                 user.role == UserRole.HR
-                and self.settings.gemini_enabled
+                and self.settings.ai_configured
                 and self.current(review, participant, cycle)
             )
             return AnalysisState(
                 audience=audience,
                 state=state,
-                configured=self.settings.gemini_enabled,
+                configured=self.settings.ai_configured,
                 can_generate=allowed and not running,
                 can_retry=allowed
                 and latest is not None
@@ -348,7 +348,7 @@ class AIService:
                 raise ApiError(
                     409, "stale_analysis_version", "Analysis changed; review the latest generation"
                 )
-            if not self.settings.gemini_enabled:
+            if not self.settings.ai_configured:
                 raise ApiError(503, "ai_not_configured", "Gemini is not configured")
             running = self.session.scalar(
                 select(AIAnalysis)
@@ -391,7 +391,7 @@ class AIService:
                 input_hash=fingerprint(
                     {
                         "payload": payload,
-                        "model": self.settings.gemini_model,
+                        "model": self.settings.active_ai_model,
                         "prompt": PROMPT_VERSION,
                         "redaction": REDACTION_VERSION,
                         "schema": SCHEMA_VERSION,
@@ -400,7 +400,7 @@ class AIService:
                 prompt_version=PROMPT_VERSION,
                 redaction_version=REDACTION_VERSION,
                 schema_version=SCHEMA_VERSION,
-                model=self.settings.gemini_model,
+                model=self.settings.active_ai_model,
                 requested_by=actor.id,
                 client_request_id=body.client_request_id,
                 request_fingerprint=intent,

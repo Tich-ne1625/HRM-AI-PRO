@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from app.cli import seed_demo
+from app.cli.legacy import seed_demo
 
 
 def test_production_demo_is_rejected_before_creating_engine(monkeypatch, capsys):

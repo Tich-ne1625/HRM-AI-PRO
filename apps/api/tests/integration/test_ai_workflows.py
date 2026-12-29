@@ -133,6 +133,7 @@ def test_conflicts_keyless_and_csrf_make_no_provider_calls(ai_world):
         == 409
     )
     world.app.state.settings.gemini_enabled = False
+    world.app.state.settings.ai_mode = "off"
     assert world.client().post(path, json=body).status_code == 503
     assert not provider.calls
     with Session(world.engine) as session:

@@ -5,7 +5,7 @@ from alembic.config import Config
 from sqlalchemy import inspect, text
 
 from alembic import command
-from app.cli.seed_coaching_demo import seed_coaching_demo
+from app.cli.legacy.seed_coaching_demo import seed_coaching_demo
 
 from .conftest import ALEMBIC_INI
 

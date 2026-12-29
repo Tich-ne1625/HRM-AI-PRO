@@ -265,7 +265,9 @@ def test_get_is_readonly_disabled_provider_still_allows_history(coaching):
     row = thread(f)
     result = ok(ask(f, row))
     app = f["world"].app
-    app.state.settings = app.state.settings.model_copy(update={"gemini_enabled": False})
+    app.state.settings = app.state.settings.model_copy(
+        update={"gemini_enabled": False, "ai_mode": "off"}
+    )
     with Session(f["world"].engine) as s:
         before = s.scalar(select(func.count()).select_from(CoachingTurn))
     for _ in range(2):
@@ -578,7 +580,9 @@ def test_origin_csrf_and_disabled_provider_do_not_reserve(coaching):
             == 403
         )
     app = f["world"].app
-    app.state.settings = app.state.settings.model_copy(update={"gemini_enabled": False})
+    app.state.settings = app.state.settings.model_copy(
+        update={"gemini_enabled": False, "ai_mode": "off"}
+    )
     assert ask(f, row).status_code == 503
     with Session(f["world"].engine) as s:
         assert s.scalar(select(func.count()).select_from(CoachingTurn)) == 0

@@ -10,6 +10,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
 .venv/
 venv/
@@ -31,4 +32,10 @@ Thumbs.db
 # Superpowers execution artifacts and local worktrees
 .superpowers/
 .worktrees/
+
+# Test reports and coverage outputs
+test-reports/
+tests/e2e/node_modules/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
 

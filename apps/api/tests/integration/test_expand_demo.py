@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.cli.expand_demo import CYCLE_NAME, Expansion, expand_demo, main
-from app.cli.expanded_demo_data import DEPARTMENTS, roster
-from app.cli.seed_demo import DemoConflict, seed_demo
+from app.cli.legacy.expand_demo import CYCLE_NAME, Expansion, expand_demo, main
+from app.cli.legacy.expanded_demo_data import DEPARTMENTS, roster
+from app.cli.legacy.seed_demo import DemoConflict, seed_demo
 from app.core.database import Base
 from app.core.security import PasswordService
 from app.main import create_app
@@ -194,9 +194,9 @@ def test_command_rejects_production_without_opening_database(monkeypatch):
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "app.cli.expand_demo.get_settings", lambda: SimpleNamespace(app_env="production")
+        "app.cli.legacy.expand_demo.get_settings", lambda: SimpleNamespace(app_env="production")
     )
     monkeypatch.setattr(
-        "app.cli.expand_demo.get_engine", lambda *_: pytest.fail("No database in production")
+        "app.cli.legacy.expand_demo.get_engine", lambda *_: pytest.fail("No database in production")
     )
     assert main() == 1

@@ -2,9 +2,9 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.cli.seed_continuous_demo import seed_continuous_demo
-from app.cli.seed_demo import DemoConflict
-from app.cli.seed_progress_demo import ProgressDemo, seed_progress_demo
+from app.cli.legacy.seed_continuous_demo import seed_continuous_demo
+from app.cli.legacy.seed_demo import DemoConflict
+from app.cli.legacy.seed_progress_demo import ProgressDemo, seed_progress_demo
 from app.models import AuditLog, AuthSession, EmployeeKPI, User, WorkPlan
 from app.modules.progress.models import Checkin, Measurement, ProgressSnapshot
 

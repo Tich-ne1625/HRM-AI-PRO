@@ -305,7 +305,7 @@ def test_phase15b_upgrade_preserves_all_previous_rows(auth_engine):
     from sqlalchemy import inspect
 
     from alembic import command as migration
-    from app.cli.seed_progress_demo import seed_progress_demo
+    from app.cli.legacy.seed_progress_demo import seed_progress_demo
 
     from .conftest import ALEMBIC_INI
 
@@ -360,5 +360,5 @@ def test_downgrade_refuses_to_erase_deadline_history(flow):
     with pytest.raises(RuntimeError, match="Keep deadline history"):
         migration.downgrade(Config(str(ALEMBIC_INI)), "20261206_0014")
     with flow["world"].engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0018"
         assert connection.scalar(text("SELECT count(*) FROM work_deadline_requests")) == 1

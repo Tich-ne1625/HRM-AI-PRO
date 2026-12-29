@@ -9,9 +9,9 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cli.seed_coaching_demo import DATASET, seed_coaching_demo
-from app.cli.seed_demo import DemoConflict
-from app.cli.seed_progress_demo import seed_progress_demo
+from app.cli.legacy.seed_coaching_demo import DATASET, seed_coaching_demo
+from app.cli.legacy.seed_demo import DemoConflict
+from app.cli.legacy.seed_progress_demo import seed_progress_demo
 from app.core.database import Base
 from app.models import AuditLog
 from app.modules.coaching.models import CoachingThread
@@ -53,7 +53,7 @@ def test_phase13_upgrade_preserves_phase12_rows_and_schema(auth_engine):
     command.upgrade(config, "head")
     assert fingerprint() == before
     with auth_engine.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261209_0017"
+        assert c.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0018"
         assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
         assert c.scalar(text("SELECT count(*) FROM coaching_threads")) == 0
     command.downgrade(config, "20261125_0012")

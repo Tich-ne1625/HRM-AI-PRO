@@ -5,8 +5,8 @@ import pytest
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.orm import Session
 
-from app.cli.seed_demo import DemoConflict
-from app.cli.seed_handover_demo import seed_handover_demo
+from app.cli.legacy.seed_demo import DemoConflict
+from app.cli.legacy.seed_handover_demo import seed_handover_demo
 from app.core.security import PasswordService
 from app.models import User
 

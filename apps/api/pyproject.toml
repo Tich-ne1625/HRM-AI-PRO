@@ -12,10 +12,14 @@ dependencies = [
   "argon2-cffi==25.1.0",
   "email-validator==2.3.0",
   "fastapi==0.142.2",
+  "fastembed==0.10.0",
   "google-genai==2.32.0",
+  "openpyxl==3.1.5",
+  "pgvector==0.5.1",
   "psycopg[binary]==3.3.6",
   "pydantic-settings==2.15.0",
   "PyJWT==2.15.1",
+  "scikit-learn==1.10.0",
   "sqlalchemy==2.1.3",
   "uvicorn[standard]==0.54.0",
 ]
@@ -51,4 +55,23 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = [
+  "app/cli/legacy/*",
+  "app/*/tests/*",
+  "app/modules/*/tests/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+]
+
+[tool.coverage.html]
+directory = "../../test-reports/coverage/backend-html"
 

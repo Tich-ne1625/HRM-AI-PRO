@@ -19,11 +19,20 @@ from .organization_fixtures import world as world
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if "integration" in item.path.parts and not item.get_closest_marker("integration"):
+            item.add_marker(pytest.mark.integration)
+
+
 def drop_test_tables(engine: Engine) -> None:
     if not (engine.url.database or "").endswith("_test"):
         raise ValueError("Cleanup requires an explicitly disposable _test database")
     with engine.begin() as connection:
         for table in (
+            "knowledge_chunks",
+            "kpi_risk_predictions",
+            "ingestion_events",
             "settlement_sources",
             "settlement_dispositions",
             "reconciliation_scopes",

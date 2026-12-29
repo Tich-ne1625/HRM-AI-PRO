@@ -78,6 +78,35 @@ AI_METADATA_KEYS = frozenset(
         "error_code",
     }
 )
+INGESTION_METADATA_KEYS = frozenset(
+    {
+        "source_type",
+        "idempotency_key",
+        "status",
+        "records_processed",
+        "anomalies_detected",
+        "cycle_id",
+        "employee_id",
+        "count",
+        "reason_code",
+    }
+)
+INTELLIGENCE_METADATA_KEYS = frozenset(
+    {
+        "cycle_id",
+        "work_plan_id",
+        "employee_id",
+        "risk_level",
+        "model_version",
+        "chunk_count",
+        "scope",
+        "source_type",
+        "embedding_mode",
+        "ai_mode",
+        "count",
+        "status",
+    }
+)
 
 
 class AuditWriter:
@@ -115,6 +144,10 @@ class AuditWriter:
             allowed = AI_METADATA_KEYS
         if action.startswith(("work.", "progress.", "settlement.")):
             allowed = REVIEW_METADATA_KEYS
+        if action.startswith("ingestion."):
+            allowed = INGESTION_METADATA_KEYS
+        if action.startswith("intelligence."):
+            allowed = INTELLIGENCE_METADATA_KEYS
         if metadata.keys() - allowed:
             raise ValueError("Audit metadata contains an unsupported field")
         record = AuditLog(
